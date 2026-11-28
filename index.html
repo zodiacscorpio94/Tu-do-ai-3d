@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tủ Đồ Thông Minh & AI Phối Đồ 3D</title>
+  <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tủ Đồ 3D" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js & OrbitControls -->
@@ -22,12 +29,12 @@
           },
           colors: {
             brand: {
-              50: '#f4f6ff',
-              100: '#e9edff',
-              500: '#4f46e5',
-              600: '#4338ca',
-              700: '#3730a3',
-              900: '#1e1b4b'
+              50: 'var(--brand-50, #f4f6ff)',
+              100: 'var(--brand-100, #e9edff)',
+              500: 'var(--brand-500, #4f46e5)',
+              600: 'var(--brand-600, #4338ca)',
+              700: 'var(--brand-700, #3730a3)',
+              900: 'var(--brand-900, #1e1b4b)'
             }
           }
         }
@@ -35,12 +42,75 @@
     };
   </script>
   <style>
+    :root {
+      --brand-50: #f4f6ff;
+      --brand-100: #e9edff;
+      --brand-500: #4f46e5;
+      --brand-600: #4338ca;
+      --brand-700: #3730a3;
+      --brand-900: #1e1b4b;
+      --card-radius: 1rem;
+    }
     body {
       font-family: 'Inter', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+    body.theme-dark {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+    body.theme-dark .bg-white {
+      background-color: #111827 !important;
+      color: #f1f5f9;
+    }
+    body.theme-dark .bg-white\/90 {
+      background-color: rgba(17, 24, 39, 0.92) !important;
+    }
+    body.theme-dark .bg-slate-50,
+    body.theme-dark .bg-slate-50\/60 {
+      background-color: #1e293b !important;
+    }
+    body.theme-dark .bg-slate-100 {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-dark .border-slate-200,
+    body.theme-dark .border-slate-100,
+    body.theme-dark .border-slate-300 {
+      border-color: #334155 !important;
+    }
+    body.theme-dark .text-slate-900,
+    body.theme-dark .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    body.theme-dark .text-slate-700,
+    body.theme-dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    body.theme-dark .text-slate-500,
+    body.theme-dark .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    body.theme-dark input,
+    body.theme-dark select {
+      color: #f8fafc !important;
+    }
+    body.theme-dark .checkerboard-bg {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    }
+
+    .rounded-2xl {
+      border-radius: var(--card-radius) !important;
+    }
+
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -48,7 +118,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Nền caro trong suốt để hiển thị ảnh đã tách nền */
     .checkerboard-bg {
       background-color: #f8fafc;
       background-image:
@@ -59,7 +128,6 @@
       background-size: 16px 16px;
       background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
-    /* Studio 3D Canvas Container */
     #studio-3d-container canvas {
       display: block;
       width: 100% !important;
@@ -74,8 +142,7 @@
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-800 text-white flex items-center justify-center shadow-sm shrink-0">
-          <!-- Icon 3D Cube / Shirt -->
+        <div id="header-logo-badge" class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-800 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
           </svg>
@@ -91,6 +158,19 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Nút Chỉnh giao diện -->
+        <button
+          id="btn-open-theme"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shadow-2xs"
+          title="Tùy chỉnh giao diện"
+        >
+          <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          <span class="hidden sm:inline">Giao diện</span>
+        </button>
+
         <!-- Nút Cài đặt Gemini API -->
         <button
           id="btn-open-settings"
@@ -153,11 +233,8 @@
     <!-- THÔNG BÁO TOAST -->
     <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none space-y-2"></div>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 1: AI PHỐI ĐỒ THÔNG MINH                                       -->
-    <!-- =================================================================== -->
+    <!-- VIEW 1: AI PHỐI ĐỒ THÔNG MINH -->
     <section id="view-stylist" class="space-y-5">
-      <!-- Bảng điều khiển ngữ cảnh & yêu cầu AI -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
@@ -172,7 +249,6 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <!-- Dịp mặc -->
           <div>
             <label for="select-occasion" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Dịp sử dụng
@@ -188,7 +264,6 @@
             </select>
           </div>
 
-          <!-- Thời tiết -->
           <div>
             <label for="select-weather" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Thời tiết hiện tại
@@ -203,7 +278,6 @@
             </select>
           </div>
 
-          <!-- Phong cách -->
           <div>
             <label for="select-style" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Phong cách ưu tiên
@@ -219,7 +293,6 @@
           </div>
         </div>
 
-        <!-- Ghi chú yêu cầu riêng cho AI -->
         <div>
           <label for="input-stylist-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
             Ghi chú yêu cầu riêng cho AI (Tùy chọn)
@@ -249,15 +322,11 @@
         </div>
       </div>
 
-      <!-- Kết quả gợi ý phối đồ -->
       <div id="outfit-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 2: QUẢN LÝ TỦ ĐỒ CÁ NHÂN 3D                                    -->
-    <!-- =================================================================== -->
+    <!-- VIEW 2: QUẢN LÝ TỦ ĐỒ CÁ NHÂN 3D -->
     <section id="view-wardrobe" class="hidden space-y-4">
-      <!-- Bộ lọc danh mục & tìm kiếm -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
@@ -284,7 +353,6 @@
           </select>
         </div>
 
-        <!-- Nút lọc loại trang phục -->
         <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" data-cat="Tất cả" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition">Tất cả</button>
           <button type="button" data-cat="Áo" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Áo</button>
@@ -295,10 +363,8 @@
         </div>
       </div>
 
-      <!-- Lưới danh sách trang phục -->
       <div id="wardrobe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-      <!-- Trạng thái trống -->
       <div id="wardrobe-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
         <p class="text-sm font-semibold text-slate-700">Không tìm thấy trang phục phù hợp</p>
         <p class="text-xs text-slate-500">Hãy thử xóa bộ lọc hoặc bấm "Thêm món" để chụp và tách nền 3D trang phục mới.</p>
@@ -313,9 +379,7 @@
     </section>
   </main>
 
-  <!-- =================================================================== -->
-  <!-- MODAL 1: THÊM MÓN ĐỒ MỚI (CHỤP TRƯỚC/SAU + TÁCH NỀN + AI NHẬN DIỆN) -->
-  <!-- =================================================================== -->
+  <!-- MODAL 1: THÊM MÓN ĐỒ MỚI -->
   <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-xl">
       <div class="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -331,7 +395,6 @@
       </div>
 
       <form id="add-item-form" class="p-5 space-y-4">
-        <!-- Khu vực chụp / tải ảnh Mặt trước & Mặt sau -->
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-sm font-semibold text-slate-800">1. Ảnh chụp Mặt trước &amp; Mặt sau</span>
@@ -348,7 +411,6 @@
           </div>
 
           <div class="grid grid-cols-2 gap-3">
-            <!-- Mặt trước -->
             <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-slate-700">Mặt trước *</span>
@@ -369,7 +431,6 @@
               </label>
             </div>
 
-            <!-- Mặt sau -->
             <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-slate-700">Mặt sau</span>
@@ -391,7 +452,6 @@
             </div>
           </div>
 
-          <!-- Khu vực ảnh chụp từ trên (nổi bật khi chọn loại Giày, vẫn mở tùy chọn cho món khác) -->
           <div id="top-photo-section" class="border border-brand-200 rounded-xl p-3 bg-brand-50/40 space-y-2.5 transition">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -439,7 +499,6 @@
             </div>
           </div>
 
-          <!-- Thanh điều chỉnh độ nhạy tách nền tự động -->
           <div id="bg-removal-controls" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label for="slider-bg-tolerance" class="text-xs font-semibold text-slate-700">
@@ -464,7 +523,6 @@
           </div>
         </div>
 
-        <!-- Thông tin chi tiết món đồ -->
         <div class="pt-1 border-t border-slate-100 space-y-3.5">
           <span class="block text-sm font-semibold text-slate-800">2. Thông tin &amp; Thuộc tính món đồ</span>
 
@@ -512,7 +570,6 @@
             </div>
           </div>
 
-          <!-- Mã màu vải (dùng phủ cạnh 3D) -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
               Màu vải chủ đạo (Phủ cạnh viền mô hình 3D)
@@ -534,7 +591,6 @@
             </div>
           </div>
 
-          <!-- Dịp mặc phù hợp -->
           <div>
             <span class="block text-xs font-semibold text-slate-700 mb-1.5">Dịp mặc phù hợp</span>
             <div class="grid grid-cols-2 gap-2 text-xs">
@@ -557,7 +613,6 @@
             </div>
           </div>
 
-          <!-- Độ ấm / Thời tiết -->
           <div>
             <label for="item-warmth" class="block text-xs font-semibold text-slate-700 mb-1">
               Mức độ giữ ấm / Thời tiết
@@ -592,12 +647,9 @@
     </div>
   </div>
 
-  <!-- =================================================================== -->
-  <!-- MODAL 2: STUDIO XEM 3D XOAY 360° (THREE.JS)                         -->
-  <!-- =================================================================== -->
+  <!-- MODAL 2: STUDIO XEM 3D XOAY 360° (THREE.JS) -->
   <div id="studio-3d-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
-      <!-- Header Studio -->
       <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
         <div class="min-w-0">
           <span id="studio-3d-subtitle" class="text-[11px] font-semibold uppercase tracking-wider text-brand-600">
@@ -614,15 +666,12 @@
         </button>
       </div>
 
-      <!-- Khung Canvas Three.js -->
       <div id="studio-3d-container" class="relative w-full h-[340px] sm:h-[420px] bg-gradient-to-b from-slate-100 via-slate-200/70 to-slate-300/80 select-none touch-none">
-        <!-- Badge hướng dẫn thao tác -->
         <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-wrap gap-1.5">
           <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/75 text-white backdrop-blur-2xs">
             Kéo 1 ngón/chuột để xoay 360° • Chụm/cuộn để phóng to
           </span>
         </div>
-        <!-- Spinner tải mesh -->
         <div id="studio-3d-loading" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-slate-100/80">
           <span class="px-3.5 py-2 rounded-xl bg-white shadow-sm border border-slate-200 text-xs font-semibold text-slate-700">
             Đang dựng khối 3D từ đường viền tách nền...
@@ -630,7 +679,6 @@
         </div>
       </div>
 
-      <!-- Thanh công cụ điều khiển góc nhìn 3D -->
       <div class="px-4 sm:px-5 py-3.5 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
@@ -673,9 +721,94 @@
     </div>
   </div>
 
-  <!-- =================================================================== -->
-  <!-- MODAL 3: CÀI ĐẶT GEMINI API KEY                                     -->
-  <!-- =================================================================== -->
+  <!-- MODAL 3: TÙY CHỈNH GIAO DIỆN -->
+  <div id="theme-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Tùy chỉnh giao diện</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Cá nhân hóa màu chủ đạo, chế độ sáng/tối, độ bo góc và bố cục tủ đồ.
+          </p>
+        </div>
+        <button id="btn-close-theme" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-2">Màu chủ đạo</span>
+          <div id="theme-accent-options" class="grid grid-cols-2 gap-2">
+            <button type="button" data-accent="indigo" class="theme-accent-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-left">
+              <span class="w-4 h-4 rounded-full bg-indigo-600 shrink-0"></span>
+              <span>Indigo</span>
+            </button>
+            <button type="button" data-accent="emerald" class="theme-accent-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-left">
+              <span class="w-4 h-4 rounded-full bg-emerald-600 shrink-0"></span>
+              <span>Ngọc bích</span>
+            </button>
+            <button type="button" data-accent="amber" class="theme-accent-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-left">
+              <span class="w-4 h-4 rounded-full bg-amber-600 shrink-0"></span>
+              <span>Hổ phách</span>
+            </button>
+            <button type="button" data-accent="sky" class="theme-accent-btn flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-left">
+              <span class="w-4 h-4 rounded-full bg-sky-600 shrink-0"></span>
+              <span>Xanh dương</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-2">Chế độ nền</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="light" class="theme-mode-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+              Nền sáng
+            </button>
+            <button type="button" data-mode="dark" class="theme-mode-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+              Nền tối
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="select-card-radius" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Độ bo góc thẻ &amp; khung
+          </label>
+          <select id="select-card-radius" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="0.75rem">Bo vừa (12px)</option>
+            <option value="1rem">Bo mềm (16px - Mặc định)</option>
+            <option value="1.5rem">Bo tròn lớn (24px)</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-2">Số cột lưới Tủ Đồ 3D (màn hình lớn)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-cols="2" class="theme-cols-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+              2 cột lớn
+            </button>
+            <button type="button" data-cols="3" class="theme-cols-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+              3 cột gọn
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-reset-theme" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+          Mặc định
+        </button>
+        <button id="btn-done-theme" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">
+          Xong
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CÀI ĐẶT GEMINI API KEY -->
   <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -730,9 +863,7 @@
     </div>
   </div>
 
-  <!-- =================================================================== -->
-  <!-- MODAL 4: XÁC NHẬN XÓA MÓN ĐỒ                                        -->
-  <!-- =================================================================== -->
+  <!-- MODAL 5: XÁC NHẬN XÓA MÓN ĐỒ -->
   <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Xóa món trang phục?</h3>
@@ -751,14 +882,47 @@
   </div>
 
   <script>
-    // =========================================================================
-    // CẤU HÌNH HẰNG SỐ & TRẠNG THÁI ỨNG DỤNG
-    // =========================================================================
     const DB_NAME = 'SmartWardrobe3D_DB';
     const DB_VERSION = 2;
     const STORE_ITEMS = 'wardrobe_items';
     const KEY_GEMINI_API = 'smart_wardrobe_gemini_api_key_v1';
+    const KEY_THEME_PREFS = 'smart_wardrobe_theme_prefs_v1';
     const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+    const ACCENT_PALETTES = {
+      indigo: {
+        50: '#f4f6ff',
+        100: '#e9edff',
+        500: '#4f46e5',
+        600: '#4338ca',
+        700: '#3730a3',
+        900: '#1e1b4b'
+      },
+      emerald: {
+        50: '#ecfdf5',
+        100: '#d1fae5',
+        500: '#10b981',
+        600: '#059669',
+        700: '#047857',
+        900: '#064e3b'
+      },
+      amber: {
+        50: '#fffbeb',
+        100: '#fef3c7',
+        500: '#f59e0b',
+        600: '#d97706',
+        700: '#b45309',
+        900: '#78350f'
+      },
+      sky: {
+        50: '#f0f9ff',
+        100: '#e0f2fe',
+        500: '#0ea5e9',
+        600: '#0284c7',
+        700: '#0369a1',
+        900: '#0c4a6e'
+      }
+    };
 
     const state = {
       items: [],
@@ -771,8 +935,7 @@
       searchQuery: '',
       pendingDeleteId: null,
       seedOffset: 0,
-      aiOutfits: null, // Lưu kết quả phối đồ từ Gemini nếu có
-      // Trạng thái ảnh khi thêm món mới (hỗ trợ Trước, Sau và Từ trên xuống)
+      aiOutfits: null,
       draftFrontOriginal: '',
       draftFrontProcessed: '',
       draftBackOriginal: '',
@@ -781,12 +944,133 @@
       draftTopProcessed: '',
       bgTolerance: 36,
       topBgTolerance: 36,
-      autoBgRemove: true
+      autoBgRemove: true,
+      theme: {
+        accent: 'indigo',
+        mode: 'light',
+        radius: '1rem',
+        cols: '3'
+      }
     };
 
-    // =========================================================================
-    // TIỆN ÍCH HIỂN THỊ & TOAST
-    // =========================================================================
+    function createAppIconDataUrl(hexPrimary = '#4338ca', hexSecondary = '#1e1b4b') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${hexPrimary}"/>
+            <stop offset="100%" stop-color="${hexSecondary}"/>
+          </linearGradient>
+        </defs>
+        <rect width="180" height="180" rx="40" fill="url(#g)"/>
+        <path d="M90 36 L142 66 L142 118 L90 148 L38 118 L38 66 Z" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M38 66 L90 96 L142 66 M90 96 L90 148" fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function applyPwaAndIconMetadata(palette) {
+      const iconUrl = createAppIconDataUrl(palette[600], palette[900]);
+      const appleIcon = document.getElementById('apple-touch-icon-link');
+      if (appleIcon) appleIcon.href = iconUrl;
+
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', palette[600]);
+
+      const manifestLink = document.getElementById('pwa-manifest-link');
+      if (manifestLink) {
+        const manifestObj = {
+          name: 'Tủ Đồ Thông Minh 3D',
+          short_name: 'Tủ Đồ 3D',
+          start_url: '.',
+          display: 'standalone',
+          background_color: state.theme.mode === 'dark' ? '#0b1120' : '#f8fafc',
+          theme_color: palette[600],
+          icons: [
+            {
+              src: iconUrl,
+              sizes: '180x180',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+      }
+    }
+
+    function loadThemePrefs() {
+      try {
+        const raw = localStorage.getItem(KEY_THEME_PREFS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.theme = { ...state.theme, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveThemePrefs() {
+      try {
+        localStorage.setItem(KEY_THEME_PREFS, JSON.stringify(state.theme));
+      } catch (e) {}
+    }
+
+    function applyTheme() {
+      const palette = ACCENT_PALETTES[state.theme.accent] || ACCENT_PALETTES.indigo;
+      const root = document.documentElement;
+      root.style.setProperty('--brand-50', palette[50]);
+      root.style.setProperty('--brand-100', palette[100]);
+      root.style.setProperty('--brand-500', palette[500]);
+      root.style.setProperty('--brand-600', palette[600]);
+      root.style.setProperty('--brand-700', palette[700]);
+      root.style.setProperty('--brand-900', palette[900]);
+      root.style.setProperty('--card-radius', state.theme.radius || '1rem');
+
+      const badge = document.getElementById('header-logo-badge');
+      if (badge) {
+        badge.style.background = `linear-gradient(135deg, ${palette[600]}, ${palette[900]})`;
+      }
+
+      if (state.theme.mode === 'dark') {
+        document.body.classList.add('theme-dark');
+      } else {
+        document.body.classList.remove('theme-dark');
+      }
+
+      const grid = document.getElementById('wardrobe-grid');
+      if (grid) {
+        grid.className = state.theme.cols === '2'
+          ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+      }
+
+      document.querySelectorAll('.theme-accent-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-accent') === state.theme.accent;
+        btn.className = `theme-accent-btn flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold text-left transition ${
+          active ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 hover:bg-slate-50'
+        }`;
+      });
+
+      document.querySelectorAll('.theme-mode-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-mode') === state.theme.mode;
+        btn.className = `theme-mode-btn py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+          active ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 hover:bg-slate-50'
+        }`;
+      });
+
+      document.querySelectorAll('.theme-cols-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-cols') === state.theme.cols;
+        btn.className = `theme-cols-btn py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+          active ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 hover:bg-slate-50'
+        }`;
+      });
+
+      const radiusSel = document.getElementById('select-card-radius');
+      if (radiusSel) radiusSel.value = state.theme.radius || '1rem';
+
+      applyPwaAndIconMetadata(palette);
+      saveThemePrefs();
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -838,9 +1122,6 @@
       }
     }
 
-    // =========================================================================
-    // 1. INDEXEDDB STORAGE (LƯU HÀNG TRĂM ẢNH PNG TÁCH NỀN 640PX)
-    // =========================================================================
     function openWardrobeDB() {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -852,7 +1133,6 @@
           } else {
             store = event.target.transaction.objectStore(STORE_ITEMS);
           }
-          // Đảm bảo các bản ghi cũ khi nâng cấp lên v2 vẫn giữ nguyên dữ liệu và có trường topImage
           store.openCursor().onsuccess = (ev) => {
             const cursor = ev.target.result;
             if (cursor) {
@@ -919,9 +1199,6 @@
       });
     }
 
-    // =========================================================================
-    // RENDER ẢNH PNG TRONG SUỐT MẪU CHO BỘ ĐỒ NAM BAN ĐẦU
-    // =========================================================================
     function shadeHexColor(hex, percent) {
       const clean = hex.replace('#', '');
       const num = parseInt(clean, 16);
@@ -959,7 +1236,6 @@
 
       ctx.beginPath();
       if (shapeType === 'tshirt') {
-        // Áo thun cổ tim
         ctx.moveTo(195, 86);
         if (side === 'front') {
           ctx.lineTo(256, 138);
@@ -979,7 +1255,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Đường may gấu áo & tay áo
         ctx.strokeStyle = isLight ? '#cbd5e1' : 'rgba(255,255,255,0.16)';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -987,7 +1262,6 @@
         ctx.lineTo(348, 416);
         ctx.stroke();
       } else if (shapeType === 'shirt') {
-        // Áo sơ mi Oxford dài tay
         ctx.moveTo(205, 76);
         ctx.quadraticCurveTo(256, 98, 307, 76);
         ctx.lineTo(416, 126);
@@ -1005,7 +1279,6 @@
         ctx.stroke();
 
         if (side === 'front') {
-          // Cổ bẻ & hàng cúc áo
           ctx.strokeStyle = '#94a3b8';
           ctx.lineWidth = 3;
           ctx.beginPath();
@@ -1025,7 +1298,6 @@
             ctx.fill();
           }
         } else {
-          // Đường cầu vai lưng áo sơ mi
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 3;
           ctx.beginPath();
@@ -1034,7 +1306,6 @@
           ctx.stroke();
         }
       } else if (shapeType === 'bomber') {
-        // Áo khoác bomber
         ctx.moveTo(202, 78);
         ctx.quadraticCurveTo(256, 102, 310, 78);
         ctx.lineTo(426, 126);
@@ -1051,7 +1322,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Bo chun cổ, tay và gấu
         ctx.fillStyle = shadeHexColor(hexColor, -24);
         ctx.fillRect(152, 404, 208, 26);
         if (side === 'front') {
@@ -1063,7 +1333,6 @@
           ctx.stroke();
         }
       } else if (shapeType === 'cargo' || shapeType === 'trousers') {
-        // Quần dài (cargo hoặc quần tây)
         ctx.moveTo(164, 66);
         ctx.lineTo(348, 66);
         ctx.lineTo(368, 446);
@@ -1075,7 +1344,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Cạp quần
         ctx.strokeStyle = 'rgba(255,255,255,0.2)';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1084,14 +1352,12 @@
         ctx.stroke();
 
         if (shapeType === 'cargo') {
-          // Túi hộp hai bên đùi
           ctx.fillStyle = shadeHexColor(hexColor, -10);
           ctx.fillRect(142, 215, 32, 74);
           ctx.strokeRect(142, 215, 32, 74);
           ctx.fillRect(338, 215, 32, 74);
           ctx.strokeRect(338, 215, 32, 74);
         } else {
-          // Đường ly quần tây
           ctx.beginPath();
           ctx.moveTo(196, 110);
           ctx.lineTo(188, 435);
@@ -1100,7 +1366,6 @@
           ctx.stroke();
         }
       } else if (shapeType === 'sneaker') {
-        // Đôi sneaker tối giản
         const drawSingleShoe = (offsetX, flip) => {
           ctx.save();
           ctx.translate(offsetX, 0);
@@ -1120,7 +1385,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // Đế cao su
           ctx.fillStyle = '#e2e8f0';
           ctx.fillRect(102, 322, 268, 16);
           ctx.restore();
@@ -1129,7 +1393,6 @@
           drawSingleShoe(-42, false);
           drawSingleShoe(42, true);
         } else if (shapeType === 'top') {
-          // Ảnh chụp từ trên xuống (Top-Down) cho giày: nhìn rõ mũi giày, lưỡi gà & dây buộc
           const drawTopShoe = (offsetX) => {
             ctx.save();
             ctx.translate(offsetX, 0);
@@ -1145,14 +1408,12 @@
             ctx.fill();
             ctx.stroke();
 
-            // Lưỡi gà phía trên mu bàn chân
             ctx.fillStyle = isLight ? '#f1f5f9' : shadeHexColor(hexColor, 12);
             ctx.beginPath();
             ctx.roundRect(222, 182, 68, 96, 18);
             ctx.fill();
             ctx.stroke();
 
-            // Dây giày vắt ngang phần trên
             ctx.strokeStyle = isLight ? '#64748b' : '#e2e8f0';
             ctx.lineWidth = 5;
             for (let ly = 202; ly <= 264; ly += 18) {
@@ -1162,7 +1423,6 @@
               ctx.stroke();
             }
 
-            // Viền cổ giày (collar)
             ctx.strokeStyle = strokeCol;
             ctx.lineWidth = 3;
             ctx.beginPath();
@@ -1177,7 +1437,6 @@
           drawSingleShoe(0, true);
         }
       } else if (shapeType === 'boots') {
-        // Chelsea boots cổ cao
         ctx.beginPath();
         ctx.moveTo(156, 146);
         ctx.lineTo(258, 146);
@@ -1189,7 +1448,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Thun co giãn bên hông Chelsea boots
         ctx.fillStyle = shadeHexColor(hexColor, 24);
         ctx.fillRect(188, 164, 42, 116);
       }
@@ -1299,9 +1557,6 @@
       }));
     }
 
-    // =========================================================================
-    // 2. XỬ LÝ ẢNH & TÁCH NỀN THÔNG MINH TRÊN TRÌNH DUYỆT (CANVAS FLOOD-FILL)
-    // =========================================================================
     function readAndResizeImage(file, maxDim = 640) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
@@ -1338,10 +1593,6 @@
       });
     }
 
-    /**
-     * Tách nền thông minh từ 4 góc ảnh (BFS Flood-Fill + Feathering chống răng cưa)
-     * và tự động crop gọn vùng trang phục có đệm lề.
-     */
     function removeBackgroundSmart(dataUrl, tolerance = 36) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -1358,7 +1609,6 @@
           const data = imgData.data;
           const totalPixels = w * h;
 
-          // Lấy mẫu màu nền từ 4 vùng góc (mỗi góc 6x6 pixel)
           const cornerSamples = [];
           const patch = Math.min(6, Math.floor(w / 8), Math.floor(h / 8));
           const corners = [
@@ -1393,7 +1643,6 @@
             return minD;
           };
 
-          // Mảng đánh dấu pixel nền: 0 = chưa duyệt, 1 = nền
           const bgMask = new Uint8Array(totalPixels);
           const queue = new Int32Array(totalPixels);
           let head = 0;
@@ -1416,7 +1665,6 @@
             }
           };
 
-          // Khởi tạo lan truyền từ toàn bộ viền ngoài bức ảnh
           for (let x = 0; x < w; x++) {
             tryEnqueue(x, 0);
             tryEnqueue(x, h - 1);
@@ -1436,7 +1684,6 @@
             tryEnqueue(x, y - 1);
           }
 
-          // Làm mềm biên (anti-aliased edge feathering) cho các pixel sát vùng nền
           let minX = w, minY = h, maxX = 0, maxY = 0;
           let hasForeground = false;
 
@@ -1447,7 +1694,6 @@
               if (bgMask[pos] === 1) {
                 data[idx + 3] = 0;
               } else {
-                // Kiểm tra lân cận 1 pixel để làm mịn răng cưa biên vải
                 let bgNeighbors = 0;
                 if (x > 0 && bgMask[pos - 1] === 1) bgNeighbors++;
                 if (x < w - 1 && bgMask[pos + 1] === 1) bgNeighbors++;
@@ -1473,7 +1719,6 @@
 
           ctx.putImageData(imgData, 0, 0);
 
-          // Cắt gọn theo khung bao trang phục để mô hình 3D cân đối
           if (hasForeground && maxX > minX + 10 && maxY > minY + 10) {
             const pad = 16;
             const cx = Math.max(0, minX - pad);
@@ -1572,9 +1817,6 @@
       }
     }
 
-    // =========================================================================
-    // 3. STUDIO 3D THREE.JS (DỰNG KHỐI EXTRUDE TỪ ALPHA MASK + XOAY 360°)
-    // =========================================================================
     const studio3D = {
       renderer: null,
       scene: null,
@@ -1605,7 +1847,6 @@
       const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
       camera.position.set(0, 0.35, 3.6);
 
-      // Ánh sáng studio 3 điểm (Key, Fill, Rim + Ambient)
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
       scene.add(ambientLight);
 
@@ -1624,7 +1865,6 @@
       rimLight.position.set(0, 2.5, -3.5);
       scene.add(rimLight);
 
-      // Bệ xoay tròn Studio
       const pedestalGeo = new THREE.CylinderGeometry(1.18, 1.24, 0.08, 64);
       const pedestalMat = new THREE.MeshStandardMaterial({
         color: 0xf8fafc,
@@ -1636,7 +1876,6 @@
       pedestal.receiveShadow = true;
       scene.add(pedestal);
 
-      // Vòng viền mảnh trên bệ xoay
       const ringGeo = new THREE.RingGeometry(1.12, 1.15, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide });
       const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -1647,7 +1886,6 @@
       const turntableGroup = new THREE.Group();
       scene.add(turntableGroup);
 
-      // OrbitControls xoay 360° & zoom mượt mà bằng chuột và cảm ứng
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
@@ -1705,11 +1943,6 @@
       }
     }
 
-    /**
-     * Dựng Mesh 3D có độ dày + bo cạnh từ đường viền alpha mask của ảnh tách nền,
-     * dán texture Mặt trước lên mặt trước, Mặt sau lên mặt lưng, và khi có ảnh chụp từ trên
-     * (hoặc là Giày) thì dựng thêm lớp mặt trên (+Y upper deck) áp texture từ trên xuống.
-     */
     function buildExtrudedGarmentMesh(item, targetHeight = 2.05) {
       return new Promise((resolve) => {
         const frontSrc = item.frontImage || createSampleGarmentPng('tshirt', item.colorHex || '#18181b', 'front');
@@ -1718,7 +1951,6 @@
 
         const img = new Image();
         img.onload = () => {
-          // Tạo lưới độ phân giải 72x72 để tìm đường viền (contour) alpha mask
           const grid = 72;
           const off = document.createElement('canvas');
           off.width = grid;
@@ -1732,10 +1964,8 @@
             return pixels[(gy * grid + gx) * 4 + 3] > 60;
           };
 
-          // Quét theo từng hàng ngang để lấy biên trái & biên phải tạo thành hình khép kín mượt
           const leftPoints = [];
           const rightPoints = [];
-          let minRow = grid, maxRow = 0;
 
           for (let y = 0; y < grid; y++) {
             let firstX = -1;
@@ -1747,8 +1977,6 @@
               }
             }
             if (firstX !== -1 && lastX >= firstX) {
-              if (y < minRow) minRow = y;
-              if (y > maxRow) maxRow = y;
               const ny = 0.5 - y / (grid - 1);
               const nxL = (firstX / (grid - 1)) - 0.5;
               const nxR = (lastX / (grid - 1)) - 0.5;
@@ -1759,7 +1987,6 @@
 
           const shape = new THREE.Shape();
           if (leftPoints.length >= 4) {
-            // Làm mượt nhẹ tọa độ X để đường viền 3D không bị bậc thang
             const smoothPts = (pts) =>
               pts.map((p, i) => {
                 const prev = pts[Math.max(0, i - 1)].x;
@@ -1779,7 +2006,6 @@
             }
             shape.closePath();
           } else {
-            // Fallback hình bo góc mềm nếu ảnh đặc toàn khung
             shape.moveTo(-0.42, 0.45);
             shape.lineTo(0.42, 0.45);
             shape.lineTo(0.42, -0.45);
@@ -1801,12 +2027,10 @@
           const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
           geometry.center();
 
-          // Chuẩn hóa UV cho mặt trước (z > 0) và mặt sau (z < 0) khớp đúng tọa độ [-0.5..0.5]
           const posAttr = geometry.attributes.position;
           const normAttr = geometry.attributes.normal;
           const uvAttr = geometry.attributes.uv;
 
-          // Tách group material: 0 = Mặt trước, 1 = Cạnh bên vải/đế, 2 = Mặt sau
           geometry.clearGroups();
           const triCount = posAttr.count / 3;
 
@@ -1814,9 +2038,9 @@
             const i0 = t * 3;
             const nz = (normAttr.getZ(i0) + normAttr.getZ(i0 + 1) + normAttr.getZ(i0 + 2)) / 3;
 
-            let matIndex = 1; // Cạnh viền
-            if (nz > 0.45) matIndex = 0; // Mặt trước
-            else if (nz < -0.45) matIndex = 2; // Mặt sau
+            let matIndex = 1;
+            if (nz > 0.45) matIndex = 0;
+            else if (nz < -0.45) matIndex = 2;
 
             geometry.addGroup(i0, 3, matIndex);
 
@@ -1824,7 +2048,6 @@
               const vi = i0 + k;
               const vx = posAttr.getX(vi);
               const vy = posAttr.getY(vi);
-              // Mặt sau lật ngang U để khớp đúng chiều nhìn từ phía sau
               const u = matIndex === 2 ? 0.5 - vx : vx + 0.5;
               const v = vy + 0.5;
               uvAttr.setXY(vi, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
@@ -1869,7 +2092,6 @@
           mainMesh.receiveShadow = true;
           garmentGroup.add(mainMesh);
 
-          // Nếu có ảnh chụp từ trên xuống (Top-Down), dựng thêm deck mặt trên (+Y) áp ảnh từ trên
           if (topSrc) {
             const topTex = loader.load(topSrc);
             topTex.encoding = THREE.sRGBEncoding;
@@ -1939,7 +2161,6 @@
       clearTurntableGroup();
       loading.classList.remove('hidden');
 
-      // Sắp xếp vị trí 3D hợp lý: Áo trên, Quần dưới, Áo khoác lớp ngoài hơi chếch, Giày bên cạnh
       for (const piece of outfit.pieces) {
         let scale = 1.05;
         let pos = [0, 0, 0];
@@ -1985,9 +2206,6 @@
       modal.classList.remove('flex');
     }
 
-    // =========================================================================
-    // 4. TÍCH HỢP GEMINI API (NHẬN DIỆN ẢNH & AI STYLIST PHỐI ĐỒ)
-    // =========================================================================
     async function callGeminiWithRetry(payload, apiKey, maxRetries = 2) {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
       let delay = 1000;
@@ -2012,9 +2230,6 @@
       }
     }
 
-    /**
-     * AI Nhận diện thông tin món đồ từ ảnh mặt trước vừa chụp
-     */
     async function recognizeGarmentWithGemini() {
       const apiKey = getGeminiApiKey();
       if (!apiKey) {
@@ -2112,6 +2327,7 @@
           });
         }
 
+        syncTopPhotoSectionHighlight();
         showToast('AI đã tự động điền thông tin trang phục từ ảnh!', 'success');
       } catch (err) {
         console.error(err);
@@ -2122,9 +2338,6 @@
       }
     }
 
-    /**
-     * AI Stylist: Gọi Gemini phân tích danh sách tủ đồ hiện tại + ngữ cảnh để phối 2-3 bộ
-     */
     async function generateOutfitsWithGemini() {
       const apiKey = getGeminiApiKey();
       if (!apiKey) return null;
@@ -2197,9 +2410,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       return validOutfits.length > 0 ? validOutfits : null;
     }
 
-    // =========================================================================
-    // THUẬT TOÁN PHỐI ĐỒ NỘI BỘ (FALLBACK KHI CHƯA NHẬP GEMINI API KEY)
-    // =========================================================================
     function isNeutralColor(colorName = '') {
       const lower = colorName.toLowerCase();
       return ['đen', 'trắng', 'xám', 'be', 'kem', 'navy', 'xanh navy'].some((k) => lower.includes(k));
@@ -2267,9 +2477,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       return selectedOutfits;
     }
 
-    // =========================================================================
-    // RENDER GIAO DIỆN AI PHỐI ĐỒ & TỦ ĐỒ 3D
-    // =========================================================================
     function renderOutfitsList(outfits, isAiPowered = false) {
       const container = document.getElementById('outfit-results');
 
@@ -2436,7 +2643,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
           return `
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between gap-3 hover:border-slate-300 transition">
               <div class="space-y-3">
-                <!-- Khung ảnh tách nền + nút mở Studio 3D xoay 360° -->
                 <div
                   data-open-3d-id="${escapeHtml(item.id)}"
                   class="card-preview-3d group relative aspect-[4/3] rounded-xl checkerboard-bg border border-slate-200 overflow-hidden cursor-pointer flex items-center justify-center p-3"
@@ -2523,9 +2729,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       });
     }
 
-    // =========================================================================
-    // QUẢN LÝ CHUYỂN TAB & MODAL
-    // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
       const stylistView = document.getElementById('view-stylist');
@@ -2558,6 +2761,18 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       modal.classList.remove('flex');
     }
 
+    function openThemeModal() {
+      const modal = document.getElementById('theme-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeThemeModal() {
+      const modal = document.getElementById('theme-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     function openSettingsModal() {
       document.getElementById('input-gemini-key').value = getGeminiApiKey();
       const modal = document.getElementById('settings-modal');
@@ -2584,14 +2799,48 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       modal.classList.remove('flex');
     }
 
-    // =========================================================================
-    // GẮN SỰ KIỆN GIAO DIỆN
-    // =========================================================================
     function bindEvents() {
       document.getElementById('tab-stylist').addEventListener('click', () => switchTab('stylist'));
       document.getElementById('tab-wardrobe').addEventListener('click', () => switchTab('wardrobe'));
 
-      // Bộ chọn ngữ cảnh phối đồ
+      // Tùy chỉnh giao diện
+      document.getElementById('btn-open-theme').addEventListener('click', openThemeModal);
+      document.getElementById('btn-close-theme').addEventListener('click', closeThemeModal);
+      document.getElementById('btn-done-theme').addEventListener('click', closeThemeModal);
+
+      document.querySelectorAll('.theme-accent-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.theme.accent = btn.getAttribute('data-accent');
+          applyTheme();
+        });
+      });
+
+      document.querySelectorAll('.theme-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.theme.mode = btn.getAttribute('data-mode');
+          applyTheme();
+        });
+      });
+
+      document.querySelectorAll('.theme-cols-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.theme.cols = btn.getAttribute('data-cols');
+          applyTheme();
+        });
+      });
+
+      document.getElementById('select-card-radius').addEventListener('change', (e) => {
+        state.theme.radius = e.target.value;
+        applyTheme();
+      });
+
+      document.getElementById('btn-reset-theme').addEventListener('click', () => {
+        state.theme = { accent: 'indigo', mode: 'light', radius: '1rem', cols: '3' };
+        applyTheme();
+        showToast('Đã khôi phục giao diện mặc định.', 'info');
+      });
+
+      // Ngữ cảnh phối đồ
       document.getElementById('select-occasion').addEventListener('change', (e) => {
         state.selectedOccasion = e.target.value;
         refreshOutfits(false);
@@ -2632,7 +2881,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         });
       });
 
-      // Khôi phục dữ liệu mẫu
       document.getElementById('btn-reset-sample').addEventListener('click', async () => {
         const samples = buildInitialSampleItems();
         await dbSeedAllItems(samples);
@@ -2647,7 +2895,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         showToast('Đã khôi phục bộ sưu tập mẫu 3D ban đầu.', 'success');
       });
 
-      // Modal thêm món đồ & tách nền tự động
       document.getElementById('btn-open-add').addEventListener('click', () => {
         syncTopPhotoSectionHighlight();
         openAddModal();
@@ -2742,10 +2989,8 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         reprocessDraftBackgrounds();
       });
 
-      // AI Nhận diện từ ảnh
       document.getElementById('btn-ai-recognize').addEventListener('click', recognizeGarmentWithGemini);
 
-      // Chọn màu mẫu nhanh
       document.querySelectorAll('.color-swatch').forEach((swatch) => {
         swatch.addEventListener('click', () => {
           document.getElementById('item-color-hex').value = swatch.getAttribute('data-hex');
@@ -2753,7 +2998,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         });
       });
 
-      // Lưu món đồ mới vào IndexedDB
       document.getElementById('add-item-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = document.getElementById('item-name').value.trim();
@@ -2832,7 +3076,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         }
       });
 
-      // Điều khiển Studio 3D
       document.getElementById('btn-close-studio').addEventListener('click', closeStudio3D);
       document.getElementById('btn-3d-front').addEventListener('click', () => {
         if (!studio3D.camera || !studio3D.controls) return;
@@ -2863,7 +3106,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
           : 'Xoay 360°';
       });
 
-      // Cài đặt Gemini API Key
       document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
       document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
       document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
@@ -2887,7 +3129,6 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
         showToast('Đã xóa Gemini API Key.', 'info');
       });
 
-      // Modal xóa món đồ
       document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
       document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
         if (!state.pendingDeleteId) return;
@@ -2904,10 +3145,9 @@ Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo kho�
       });
     }
 
-    // =========================================================================
-    // KHỞI CHẠY ỨNG DỤNG KHI TRANG TẢI XONG
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
+      loadThemePrefs();
+      applyTheme();
       updateAiStatusIndicator();
       bindEvents();
 
