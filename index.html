@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tủ Đồ Thông Minh & AI Phối Đồ 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f4f6ff',
+              100: '#e9edff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Nền caro trong suốt để hiển thị ảnh đã tách nền */
+    .checkerboard-bg {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    /* Studio 3D Canvas Container */
+    #studio-3d-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-800 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Icon 3D Cube / Shirt -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">
+            Tủ Đồ Thông Minh 3D
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">
+            Tách nền &amp; xoay 360° Three.js • AI Stylist
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Nút Cài đặt Gemini API -->
+        <button
+          id="btn-open-settings"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shadow-2xs"
+          title="Cài đặt Gemini AI"
+        >
+          <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span class="hidden sm:inline">Cài đặt AI</span>
+          <svg class="w-4 h-4 text-slate-500 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <!-- Nút Thêm Món Đồ -->
+        <button
+          id="btn-open-add"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Thêm món</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- THANH CHUYỂN TAB CHÍNH -->
+    <div class="max-w-5xl mx-auto px-4 pb-2.5">
+      <nav class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl" aria-label="Điều hướng chính">
+        <button
+          id="tab-stylist"
+          type="button"
+          class="tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-brand-700 shadow-xs transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          <span>AI Phối Đồ</span>
+        </button>
+        <button
+          id="tab-wardrobe"
+          type="button"
+          class="tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span>Tủ Đồ 3D (<span id="wardrobe-count">0</span>)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-6">
+
+    <!-- THÔNG BÁO TOAST -->
+    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none space-y-2"></div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: AI PHỐI ĐỒ THÔNG MINH                                       -->
+    <!-- =================================================================== -->
+    <section id="view-stylist" class="space-y-5">
+      <!-- Bảng điều khiển ngữ cảnh & yêu cầu AI -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Thiết lập ngữ cảnh phối đồ</h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              AI phân tích các món đồ trong tủ của bạn và dựng trực quan bộ phối 3D xoay 360°.
+            </p>
+          </div>
+          <span id="stylist-engine-badge" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+            Chế độ gợi ý thông minh nội bộ
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- Dịp mặc -->
+          <div>
+            <label for="select-occasion" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Dịp sử dụng
+            </label>
+            <select
+              id="select-occasion"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+            >
+              <option value="Đi chơi/Cà phê">Đi chơi / Cà phê cuối tuần</option>
+              <option value="Đi làm">Đi làm / Công sở lịch sự</option>
+              <option value="Hẹn hò">Hẹn hò / Ăn tối</option>
+              <option value="Thể thao/Dạo phố">Dạo phố / Năng động</option>
+            </select>
+          </div>
+
+          <!-- Thời tiết -->
+          <div>
+            <label for="select-weather" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Thời tiết hiện tại
+            </label>
+            <select
+              id="select-weather"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+            >
+              <option value="Nắng ấm (28°C - 33°C)">Nắng ấm (28°C - 33°C)</option>
+              <option value="Mát mẻ (22°C - 27°C)">Mát mẻ / Dễ chịu (22°C - 27°C)</option>
+              <option value="Se lạnh / Điều hòa (< 22°C)">Se lạnh / Phòng điều hòa (&lt; 22°C)</option>
+            </select>
+          </div>
+
+          <!-- Phong cách -->
+          <div>
+            <label for="select-style" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Phong cách ưu tiên
+            </label>
+            <select
+              id="select-style"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+            >
+              <option value="Tối giản (Minimalist)">Tối giản &amp; Tinh tế</option>
+              <option value="Smart Casual">Smart Casual (Lịch lãm trẻ trung)</option>
+              <option value="Streetwear">Streetwear / Cá tính</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Ghi chú yêu cầu riêng cho AI -->
+        <div>
+          <label for="input-stylist-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Ghi chú yêu cầu riêng cho AI (Tùy chọn)
+          </label>
+          <input
+            id="input-stylist-note"
+            type="text"
+            placeholder="Ví dụ: Tối nay đi ăn tối trời hơi se lạnh, phối gọn gàng nam tính, ưu tiên tông tối..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+          />
+        </div>
+
+        <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-slate-500">
+            Mẹo: Nhập Gemini API Key trong <strong>Cài đặt AI</strong> để AI phân tích sâu toàn bộ tủ đồ theo ghi chú của bạn.
+          </p>
+          <button
+            id="btn-generate-outfits"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition disabled:opacity-60"
+          >
+            <svg id="icon-generate-sparkle" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+            <span id="btn-generate-label">Gợi ý set đồ ngay</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kết quả gợi ý phối đồ -->
+      <div id="outfit-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: QUẢN LÝ TỦ ĐỒ CÁ NHÂN 3D                                    -->
+    <!-- =================================================================== -->
+    <section id="view-wardrobe" class="hidden space-y-4">
+      <!-- Bộ lọc danh mục & tìm kiếm -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="input-search"
+              type="text"
+              placeholder="Tìm tên áo, quần, giày, màu sắc..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
+            />
+          </div>
+
+          <select
+            id="filter-occasion"
+            class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="Tất cả">Tất cả dịp mặc</option>
+            <option value="Đi chơi/Cà phê">Đi chơi/Cà phê</option>
+            <option value="Đi làm">Đi làm</option>
+            <option value="Hẹn hò">Hẹn hò</option>
+            <option value="Thể thao/Dạo phố">Thể thao/Dạo phố</option>
+          </select>
+        </div>
+
+        <!-- Nút lọc loại trang phục -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-cat="Tất cả" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition">Tất cả</button>
+          <button type="button" data-cat="Áo" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Áo</button>
+          <button type="button" data-cat="Quần" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Quần</button>
+          <button type="button" data-cat="Áo khoác" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Áo khoác</button>
+          <button type="button" data-cat="Giày" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Giày</button>
+          <button type="button" data-cat="Phụ kiện" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Phụ kiện</button>
+        </div>
+      </div>
+
+      <!-- Lưới danh sách trang phục -->
+      <div id="wardrobe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Trạng thái trống -->
+      <div id="wardrobe-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+        <p class="text-sm font-semibold text-slate-700">Không tìm thấy trang phục phù hợp</p>
+        <p class="text-xs text-slate-500">Hãy thử xóa bộ lọc hoặc bấm "Thêm món" để chụp và tách nền 3D trang phục mới.</p>
+        <button
+          id="btn-reset-sample"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+        >
+          Khôi phục bộ dữ liệu mẫu 3D
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 1: THÊM MÓN ĐỒ MỚI (CHỤP TRƯỚC/SAU + TÁCH NỀN + AI NHẬN DIỆN) -->
+  <!-- =================================================================== -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-xl">
+      <div class="sticky top-0 z-10 bg-white px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Thêm trang phục &amp; Tách nền 3D</h3>
+          <p class="text-xs text-slate-500">Chụp ảnh mặt trước &amp; mặt sau trên nền sáng/đồng màu để tách nền chuẩn nhất</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="add-item-form" class="p-5 space-y-4">
+        <!-- Khu vực chụp / tải ảnh Mặt trước & Mặt sau -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-slate-800">1. Ảnh chụp Mặt trước &amp; Mặt sau</span>
+            <button
+              id="btn-ai-recognize"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-brand-700 border border-indigo-200 text-xs font-semibold transition disabled:opacity-50"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+              <span id="btn-ai-recognize-label">AI Nhận diện từ ảnh</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <!-- Mặt trước -->
+            <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700">Mặt trước *</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-restore-front" class="hidden text-[11px] font-medium text-brand-600 hover:underline">Ảnh gốc</button>
+                  <button type="button" id="btn-clear-front" class="hidden text-[11px] font-medium text-rose-600 hover:underline">Xóa</button>
+                </div>
+              </div>
+              <label for="input-front-photo" class="block cursor-pointer">
+                <div id="preview-front-box" class="aspect-square rounded-lg checkerboard-bg border border-slate-200 flex flex-col items-center justify-center text-center p-2 overflow-hidden relative">
+                  <svg class="w-6 h-6 text-slate-400 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span class="text-[11px] font-medium text-slate-600">Chụp / Chọn mặt trước</span>
+                </div>
+                <input id="input-front-photo" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Mặt sau -->
+            <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700">Mặt sau</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-restore-back" class="hidden text-[11px] font-medium text-brand-600 hover:underline">Ảnh gốc</button>
+                  <button type="button" id="btn-clear-back" class="hidden text-[11px] font-medium text-rose-600 hover:underline">Xóa</button>
+                </div>
+              </div>
+              <label for="input-back-photo" class="block cursor-pointer">
+                <div id="preview-back-box" class="aspect-square rounded-lg checkerboard-bg border border-slate-200 flex flex-col items-center justify-center text-center p-2 overflow-hidden relative">
+                  <svg class="w-6 h-6 text-slate-400 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span class="text-[11px] font-medium text-slate-600">Chụp / Chọn mặt sau</span>
+                </div>
+                <input id="input-back-photo" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Khu vực ảnh chụp từ trên (nổi bật khi chọn loại Giày, vẫn mở tùy chọn cho món khác) -->
+          <div id="top-photo-section" class="border border-brand-200 rounded-xl p-3 bg-brand-50/40 space-y-2.5 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span id="top-photo-title" class="text-xs font-bold text-slate-800">Ảnh chụp từ trên (Top-Down)</span>
+                <span id="top-photo-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-100 text-brand-700">
+                  Khuyên dùng cho Giày
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-restore-top" class="hidden text-[11px] font-medium text-brand-600 hover:underline">Ảnh gốc</button>
+                <button type="button" id="btn-clear-top" class="hidden text-[11px] font-medium text-rose-600 hover:underline">Xóa</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <label for="input-top-photo" class="block cursor-pointer sm:col-span-5">
+                <div id="preview-top-box" class="aspect-[4/3] rounded-lg checkerboard-bg border border-slate-200 flex flex-col items-center justify-center text-center p-2 overflow-hidden relative bg-white">
+                  <svg class="w-6 h-6 text-brand-500 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span class="text-[11px] font-medium text-slate-700">Chụp / Chọn từ trên xuống</span>
+                </div>
+                <input id="input-top-photo" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <div class="sm:col-span-7 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label for="slider-top-bg-tolerance" class="text-[11px] font-semibold text-slate-700">
+                    Độ nhạy tách nền góc trên: <span id="top-bg-tolerance-val" class="text-brand-600">36</span>
+                  </label>
+                </div>
+                <input
+                  id="slider-top-bg-tolerance"
+                  type="range"
+                  min="10"
+                  max="95"
+                  value="36"
+                  class="w-full accent-brand-600 cursor-pointer"
+                />
+                <p id="top-photo-hint" class="text-[11px] text-slate-500 leading-relaxed">
+                  Ghi rõ dây giày, lưỡi gà, mũi giày và cổ giày để dựng mặt trên 3D rõ nét.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thanh điều chỉnh độ nhạy tách nền tự động -->
+          <div id="bg-removal-controls" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="slider-bg-tolerance" class="text-xs font-semibold text-slate-700">
+                Độ nhạy tách nền tự động: <span id="bg-tolerance-val" class="text-brand-600">36</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input id="chk-auto-bg-remove" type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Tự tách nền</span>
+              </label>
+            </div>
+            <input
+              id="slider-bg-tolerance"
+              type="range"
+              min="10"
+              max="95"
+              value="36"
+              class="w-full accent-brand-600 cursor-pointer"
+            />
+            <p class="text-[11px] text-slate-500">
+              Thuật toán tự lấy mẫu màu nền từ 4 góc và làm mịn viền vải. Kéo tăng nếu nền còn sót, giảm nếu ăn vào màu áo.
+            </p>
+          </div>
+        </div>
+
+        <!-- Thông tin chi tiết món đồ -->
+        <div class="pt-1 border-t border-slate-100 space-y-3.5">
+          <span class="block text-sm font-semibold text-slate-800">2. Thông tin &amp; Thuộc tính món đồ</span>
+
+          <div>
+            <label for="item-name" class="block text-xs font-semibold text-slate-700 mb-1">
+              Tên món trang phục <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="item-name"
+              type="text"
+              required
+              placeholder="Ví dụ: Áo polo dệt kim xanh navy"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="item-category" class="block text-xs font-semibold text-slate-700 mb-1">
+                Loại trang phục
+              </label>
+              <select
+                id="item-category"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="Áo">Áo</option>
+                <option value="Quần">Quần</option>
+                <option value="Áo khoác">Áo khoác</option>
+                <option value="Giày">Giày</option>
+                <option value="Phụ kiện">Phụ kiện</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="item-color-name" class="block text-xs font-semibold text-slate-700 mb-1">
+                Tên màu chủ đạo
+              </label>
+              <input
+                id="item-color-name"
+                type="text"
+                value="Đen"
+                placeholder="Đen, Trắng, Xanh navy..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+          </div>
+
+          <!-- Mã màu vải (dùng phủ cạnh 3D) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Màu vải chủ đạo (Phủ cạnh viền mô hình 3D)
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                id="item-color-hex"
+                type="color"
+                value="#18181b"
+                class="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white"
+              />
+              <button type="button" data-hex="#18181b" data-cname="Đen" class="color-swatch w-7 h-7 rounded-full bg-zinc-900 ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Đen"></button>
+              <button type="button" data-hex="#ffffff" data-cname="Trắng" class="color-swatch w-7 h-7 rounded-full bg-white border border-slate-300 ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Trắng"></button>
+              <button type="button" data-hex="#1e3a8a" data-cname="Xanh navy" class="color-swatch w-7 h-7 rounded-full bg-blue-900 ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Xanh navy"></button>
+              <button type="button" data-hex="#4b5320" data-cname="Xanh rêu" class="color-swatch w-7 h-7 rounded-full bg-[#4b5320] ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Xanh rêu"></button>
+              <button type="button" data-hex="#d6c7b2" data-cname="Be / Kem" class="color-swatch w-7 h-7 rounded-full bg-[#d6c7b2] ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Be / Kem"></button>
+              <button type="button" data-hex="#64748b" data-cname="Xám" class="color-swatch w-7 h-7 rounded-full bg-slate-500 ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Xám"></button>
+              <button type="button" data-hex="#7c2d12" data-cname="Nâu đất" class="color-swatch w-7 h-7 rounded-full bg-amber-900 ring-2 ring-offset-1 ring-transparent hover:ring-slate-400" title="Nâu đất"></button>
+            </div>
+          </div>
+
+          <!-- Dịp mặc phù hợp -->
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 mb-1.5">Dịp mặc phù hợp</span>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" name="item-occasions" value="Đi chơi/Cà phê" checked class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Đi chơi / Cà phê</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" name="item-occasions" value="Đi làm" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Đi làm</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" name="item-occasions" value="Hẹn hò" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Hẹn hò</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" name="item-occasions" value="Thể thao/Dạo phố" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Thể thao / Dạo phố</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Độ ấm / Thời tiết -->
+          <div>
+            <label for="item-warmth" class="block text-xs font-semibold text-slate-700 mb-1">
+              Mức độ giữ ấm / Thời tiết
+            </label>
+            <select
+              id="item-warmth"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              <option value="Mát nhẹ">Mát nhẹ (Phù hợp nắng ấm, mặc quanh năm)</option>
+              <option value="Vừa phải">Vừa phải (Phù hợp nhiều thời tiết)</option>
+              <option value="Giữ ấm">Giữ ấm (Phù hợp điều hòa mát / se lạnh)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button
+            id="btn-cancel-modal"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition"
+          >
+            Lưu vào tủ đồ 3D
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 2: STUDIO XEM 3D XOAY 360° (THREE.JS)                         -->
+  <!-- =================================================================== -->
+  <div id="studio-3d-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <!-- Header Studio -->
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+        <div class="min-w-0">
+          <span id="studio-3d-subtitle" class="text-[11px] font-semibold uppercase tracking-wider text-brand-600">
+            Mô hình 3D Studio
+          </span>
+          <h3 id="studio-3d-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">
+            Tên trang phục / Bộ phối
+          </h3>
+        </div>
+        <button id="btn-close-studio" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Khung Canvas Three.js -->
+      <div id="studio-3d-container" class="relative w-full h-[340px] sm:h-[420px] bg-gradient-to-b from-slate-100 via-slate-200/70 to-slate-300/80 select-none touch-none">
+        <!-- Badge hướng dẫn thao tác -->
+        <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-wrap gap-1.5">
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/75 text-white backdrop-blur-2xs">
+            Kéo 1 ngón/chuột để xoay 360° • Chụm/cuộn để phóng to
+          </span>
+        </div>
+        <!-- Spinner tải mesh -->
+        <div id="studio-3d-loading" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-slate-100/80">
+          <span class="px-3.5 py-2 rounded-xl bg-white shadow-sm border border-slate-200 text-xs font-semibold text-slate-700">
+            Đang dựng khối 3D từ đường viền tách nền...
+          </span>
+        </div>
+      </div>
+
+      <!-- Thanh công cụ điều khiển góc nhìn 3D -->
+      <div class="px-4 sm:px-5 py-3.5 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            id="btn-3d-front"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            Mặt trước
+          </button>
+          <button
+            id="btn-3d-back"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            Mặt sau
+          </button>
+          <button
+            id="btn-3d-top"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            Từ trên xuống
+          </button>
+          <button
+            id="btn-3d-autorotate"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold transition"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span id="label-3d-autorotate">Xoay 360°</span>
+          </button>
+        </div>
+
+        <span id="studio-3d-meta" class="text-[11px] text-slate-500">
+          Khối 3D Extrude + Ánh sáng Studio 3 điểm
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 3: CÀI ĐẶT GEMINI API KEY                                     -->
+  <!-- =================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Cài đặt AI Gemini</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Key được lưu cục bộ trên trình duyệt của bạn (localStorage) để gọi trực tiếp Gemini API.
+          </p>
+        </div>
+        <button id="btn-close-settings" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="input-gemini-key" class="block text-xs font-semibold text-slate-700 mb-1">
+            Gemini API Key
+          </label>
+          <input
+            id="input-gemini-key"
+            type="password"
+            placeholder="AIzaSy..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <p class="font-semibold text-slate-800">Tính năng mở khóa khi có API Key:</p>
+          <ul class="list-disc pl-4 space-y-0.5">
+            <li><strong>AI Nhận diện từ ảnh:</strong> Tự điền tên, loại, màu Hex &amp; dịp mặc khi thêm đồ.</li>
+            <li><strong>AI Stylist thực thụ:</strong> Phân tích toàn bộ tủ đồ và yêu cầu ghi chú để phối 2–3 set đồ chuẩn gu.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-clear-key" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+          Xóa Key
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-settings" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Đóng
+          </button>
+          <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">
+            Lưu cấu hình
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 4: XÁC NHẬN XÓA MÓN ĐỒ                                        -->
+  <!-- =================================================================== -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Xóa món trang phục?</h3>
+      <p id="delete-modal-desc" class="text-sm text-slate-600">
+        Bạn có chắc muốn xóa món này khỏi tủ đồ không?
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          Giữ lại
+        </button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+          Xóa ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH HẰNG SỐ & TRẠNG THÁI ỨNG DỤNG
+    // =========================================================================
+    const DB_NAME = 'SmartWardrobe3D_DB';
+    const DB_VERSION = 2;
+    const STORE_ITEMS = 'wardrobe_items';
+    const KEY_GEMINI_API = 'smart_wardrobe_gemini_api_key_v1';
+    const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+    const state = {
+      items: [],
+      activeTab: 'stylist',
+      selectedOccasion: 'Đi chơi/Cà phê',
+      selectedWeather: 'Nắng ấm (28°C - 33°C)',
+      selectedStyle: 'Tối giản (Minimalist)',
+      filterCategory: 'Tất cả',
+      filterOccasion: 'Tất cả',
+      searchQuery: '',
+      pendingDeleteId: null,
+      seedOffset: 0,
+      aiOutfits: null, // Lưu kết quả phối đồ từ Gemini nếu có
+      // Trạng thái ảnh khi thêm món mới (hỗ trợ Trước, Sau và Từ trên xuống)
+      draftFrontOriginal: '',
+      draftFrontProcessed: '',
+      draftBackOriginal: '',
+      draftBackProcessed: '',
+      draftTopOriginal: '',
+      draftTopProcessed: '',
+      bgTolerance: 36,
+      topBgTolerance: 36,
+      autoBgRemove: true
+    };
+
+    // =========================================================================
+    // TIỆN ÍCH HIỂN THỊ & TOAST
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getGeminiApiKey() {
+      try {
+        return (localStorage.getItem(KEY_GEMINI_API) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function updateAiStatusIndicator() {
+      const hasKey = Boolean(getGeminiApiKey());
+      const dot = document.getElementById('ai-status-dot');
+      const badge = document.getElementById('stylist-engine-badge');
+      if (hasKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        badge.className = 'self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.textContent = 'Gemini AI đang bật';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        badge.className = 'self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+        badge.textContent = 'Chế độ gợi ý thông minh nội bộ';
+      }
+    }
+
+    // =========================================================================
+    // 1. INDEXEDDB STORAGE (LƯU HÀNG TRĂM ẢNH PNG TÁCH NỀN 640PX)
+    // =========================================================================
+    function openWardrobeDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          let store;
+          if (!db.objectStoreNames.contains(STORE_ITEMS)) {
+            store = db.createObjectStore(STORE_ITEMS, { keyPath: 'id' });
+          } else {
+            store = event.target.transaction.objectStore(STORE_ITEMS);
+          }
+          // Đảm bảo các bản ghi cũ khi nâng cấp lên v2 vẫn giữ nguyên dữ liệu và có trường topImage
+          store.openCursor().onsuccess = (ev) => {
+            const cursor = ev.target.result;
+            if (cursor) {
+              const val = cursor.value;
+              if (typeof val.topImage === 'undefined') {
+                val.topImage = val.category === 'Giày'
+                  ? createSampleGarmentPng('sneaker', val.colorHex || '#e5e7eb', 'top')
+                  : '';
+              }
+              cursor.update(val);
+              cursor.continue();
+            }
+          };
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Không thể mở IndexedDB'));
+      });
+    }
+
+    async function dbGetAllItems() {
+      const db = await openWardrobeDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ITEMS, 'readonly');
+        const store = tx.objectStore(STORE_ITEMS);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutItem(item) {
+      const db = await openWardrobeDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ITEMS, 'readwrite');
+        tx.objectStore(STORE_ITEMS).put(item);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteItem(id) {
+      const db = await openWardrobeDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ITEMS, 'readwrite');
+        tx.objectStore(STORE_ITEMS).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbSeedAllItems(items) {
+      const db = await openWardrobeDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ITEMS, 'readwrite');
+        const store = tx.objectStore(STORE_ITEMS);
+        store.clear();
+        items.forEach((it) => store.put(it));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================================
+    // RENDER ẢNH PNG TRONG SUỐT MẪU CHO BỘ ĐỒ NAM BAN ĐẦU
+    // =========================================================================
+    function shadeHexColor(hex, percent) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+      const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + amt));
+      const B = Math.min(255, Math.max(0, (num & 0x0000ff) + amt));
+      return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    function createSampleGarmentPng(shapeType, hexColor, side = 'front') {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const isLight = hexColor.toLowerCase() === '#ffffff' || hexColor.toLowerCase() === '#f8fafc';
+      const baseFill = hexColor;
+      const highlightFill = isLight ? '#ffffff' : shadeHexColor(hexColor, 18);
+      const shadowFill = isLight ? '#e2e8f0' : shadeHexColor(hexColor, -18);
+      const strokeCol = isLight ? '#cbd5e1' : shadeHexColor(hexColor, -28);
+
+      const grad = ctx.createLinearGradient(120, 60, 390, 450);
+      grad.addColorStop(0, highlightFill);
+      grad.addColorStop(0.55, baseFill);
+      grad.addColorStop(1, shadowFill);
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      if (shapeType === 'tshirt') {
+        // Áo thun cổ tim
+        ctx.moveTo(195, 86);
+        if (side === 'front') {
+          ctx.lineTo(256, 138);
+          ctx.lineTo(317, 86);
+        } else {
+          ctx.quadraticCurveTo(256, 104, 317, 86);
+        }
+        ctx.lineTo(432, 146);
+        ctx.lineTo(396, 224);
+        ctx.lineTo(352, 200);
+        ctx.lineTo(352, 434);
+        ctx.lineTo(160, 434);
+        ctx.lineTo(160, 200);
+        ctx.lineTo(116, 224);
+        ctx.lineTo(80, 146);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Đường may gấu áo & tay áo
+        ctx.strokeStyle = isLight ? '#cbd5e1' : 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(164, 416);
+        ctx.lineTo(348, 416);
+        ctx.stroke();
+      } else if (shapeType === 'shirt') {
+        // Áo sơ mi Oxford dài tay
+        ctx.moveTo(205, 76);
+        ctx.quadraticCurveTo(256, 98, 307, 76);
+        ctx.lineTo(416, 126);
+        ctx.lineTo(446, 378);
+        ctx.lineTo(394, 386);
+        ctx.lineTo(356, 205);
+        ctx.lineTo(356, 438);
+        ctx.quadraticCurveTo(256, 454, 156, 438);
+        ctx.lineTo(156, 205);
+        ctx.lineTo(118, 386);
+        ctx.lineTo(66, 378);
+        ctx.lineTo(96, 126);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (side === 'front') {
+          // Cổ bẻ & hàng cúc áo
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(205, 76);
+          ctx.lineTo(238, 124);
+          ctx.lineTo(256, 98);
+          ctx.lineTo(274, 124);
+          ctx.lineTo(307, 76);
+          ctx.moveTo(256, 98);
+          ctx.lineTo(256, 444);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          for (let y = 148; y <= 395; y += 58) {
+            ctx.beginPath();
+            ctx.arc(256, y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // Đường cầu vai lưng áo sơ mi
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(138, 152);
+          ctx.lineTo(374, 152);
+          ctx.stroke();
+        }
+      } else if (shapeType === 'bomber') {
+        // Áo khoác bomber
+        ctx.moveTo(202, 78);
+        ctx.quadraticCurveTo(256, 102, 310, 78);
+        ctx.lineTo(426, 126);
+        ctx.lineTo(454, 376);
+        ctx.lineTo(396, 384);
+        ctx.lineTo(362, 210);
+        ctx.lineTo(362, 432);
+        ctx.lineTo(150, 432);
+        ctx.lineTo(150, 210);
+        ctx.lineTo(116, 384);
+        ctx.lineTo(58, 376);
+        ctx.lineTo(86, 126);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bo chun cổ, tay và gấu
+        ctx.fillStyle = shadeHexColor(hexColor, -24);
+        ctx.fillRect(152, 404, 208, 26);
+        if (side === 'front') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(256, 94);
+          ctx.lineTo(256, 430);
+          ctx.stroke();
+        }
+      } else if (shapeType === 'cargo' || shapeType === 'trousers') {
+        // Quần dài (cargo hoặc quần tây)
+        ctx.moveTo(164, 66);
+        ctx.lineTo(348, 66);
+        ctx.lineTo(368, 446);
+        ctx.lineTo(278, 446);
+        ctx.lineTo(256, 206);
+        ctx.lineTo(234, 446);
+        ctx.lineTo(144, 446);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cạp quần
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(162, 92);
+        ctx.lineTo(350, 92);
+        ctx.stroke();
+
+        if (shapeType === 'cargo') {
+          // Túi hộp hai bên đùi
+          ctx.fillStyle = shadeHexColor(hexColor, -10);
+          ctx.fillRect(142, 215, 32, 74);
+          ctx.strokeRect(142, 215, 32, 74);
+          ctx.fillRect(338, 215, 32, 74);
+          ctx.strokeRect(338, 215, 32, 74);
+        } else {
+          // Đường ly quần tây
+          ctx.beginPath();
+          ctx.moveTo(196, 110);
+          ctx.lineTo(188, 435);
+          ctx.moveTo(316, 110);
+          ctx.lineTo(324, 435);
+          ctx.stroke();
+        }
+      } else if (shapeType === 'sneaker') {
+        // Đôi sneaker tối giản
+        const drawSingleShoe = (offsetX, flip) => {
+          ctx.save();
+          ctx.translate(offsetX, 0);
+          if (flip) {
+            ctx.translate(256, 0);
+            ctx.scale(-1, 1);
+            ctx.translate(-256, 0);
+          }
+          ctx.beginPath();
+          ctx.moveTo(105, 290);
+          ctx.lineTo(140, 232);
+          ctx.quadraticCurveTo(185, 250, 218, 236);
+          ctx.lineTo(342, 286);
+          ctx.quadraticCurveTo(378, 304, 372, 336);
+          ctx.lineTo(100, 336);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Đế cao su
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(102, 322, 268, 16);
+          ctx.restore();
+        };
+        if (side === 'front') {
+          drawSingleShoe(-42, false);
+          drawSingleShoe(42, true);
+        } else if (shapeType === 'top') {
+          // Ảnh chụp từ trên xuống (Top-Down) cho giày: nhìn rõ mũi giày, lưỡi gà & dây buộc
+          const drawTopShoe = (offsetX) => {
+            ctx.save();
+            ctx.translate(offsetX, 0);
+
+            ctx.beginPath();
+            ctx.moveTo(192, 398);
+            ctx.bezierCurveTo(182, 336, 186, 224, 206, 146);
+            ctx.bezierCurveTo(218, 98, 236, 78, 256, 78);
+            ctx.bezierCurveTo(276, 78, 294, 98, 306, 146);
+            ctx.bezierCurveTo(326, 224, 330, 336, 320, 398);
+            ctx.quadraticCurveTo(256, 412, 192, 398);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Lưỡi gà phía trên mu bàn chân
+            ctx.fillStyle = isLight ? '#f1f5f9' : shadeHexColor(hexColor, 12);
+            ctx.beginPath();
+            ctx.roundRect(222, 182, 68, 96, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            // Dây giày vắt ngang phần trên
+            ctx.strokeStyle = isLight ? '#64748b' : '#e2e8f0';
+            ctx.lineWidth = 5;
+            for (let ly = 202; ly <= 264; ly += 18) {
+              ctx.beginPath();
+              ctx.moveTo(212, ly);
+              ctx.lineTo(300, ly + 5);
+              ctx.stroke();
+            }
+
+            // Viền cổ giày (collar)
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(256, 356, 46, 24, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+          };
+          drawTopShoe(-58);
+          drawTopShoe(58);
+        } else {
+          drawSingleShoe(0, true);
+        }
+      } else if (shapeType === 'boots') {
+        // Chelsea boots cổ cao
+        ctx.beginPath();
+        ctx.moveTo(156, 146);
+        ctx.lineTo(258, 146);
+        ctx.lineTo(272, 276);
+        ctx.lineTo(374, 314);
+        ctx.quadraticCurveTo(396, 332, 386, 366);
+        ctx.lineTo(148, 366);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Thun co giãn bên hông Chelsea boots
+        ctx.fillStyle = shadeHexColor(hexColor, 24);
+        ctx.fillRect(188, 164, 42, 116);
+      }
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function buildInitialSampleItems() {
+      const now = Date.now();
+      const rawSamples = [
+        {
+          id: 'item-1',
+          name: 'Áo thun đen cổ tim tối giản',
+          category: 'Áo',
+          color: 'Đen',
+          colorHex: '#18181b',
+          styles: ['Đi chơi/Cà phê', 'Hẹn hò', 'Thể thao/Dạo phố'],
+          warmth: 'Mát nhẹ',
+          shape: 'tshirt'
+        },
+        {
+          id: 'item-2',
+          name: 'Áo sơ mi trắng Oxford dáng suông',
+          category: 'Áo',
+          color: 'Trắng',
+          colorHex: '#ffffff',
+          styles: ['Đi làm', 'Hẹn hò', 'Đi chơi/Cà phê'],
+          warmth: 'Mát nhẹ',
+          shape: 'shirt'
+        },
+        {
+          id: 'item-3',
+          name: 'Quần cargo túi hộp xanh rêu',
+          category: 'Quần',
+          color: 'Xanh rêu',
+          colorHex: '#4b5320',
+          styles: ['Đi chơi/Cà phê', 'Thể thao/Dạo phố'],
+          warmth: 'Vừa phải',
+          shape: 'cargo'
+        },
+        {
+          id: 'item-4',
+          name: 'Quần tây đen ống đứng',
+          category: 'Quần',
+          color: 'Đen',
+          colorHex: '#18181b',
+          styles: ['Đi làm', 'Hẹn hò'],
+          warmth: 'Vừa phải',
+          shape: 'trousers'
+        },
+        {
+          id: 'item-5',
+          name: 'Áo khoác bomber kaki đen',
+          category: 'Áo khoác',
+          color: 'Đen',
+          colorHex: '#27272a',
+          styles: ['Đi chơi/Cà phê', 'Hẹn hò', 'Thể thao/Dạo phố'],
+          warmth: 'Giữ ấm',
+          shape: 'bomber'
+        },
+        {
+          id: 'item-6',
+          name: 'Giày sneaker da trắng tối giản',
+          category: 'Giày',
+          color: 'Trắng',
+          colorHex: '#f8fafc',
+          styles: ['Đi chơi/Cà phê', 'Đi làm', 'Thể thao/Dạo phố'],
+          warmth: 'Mát nhẹ',
+          shape: 'sneaker',
+          hasTop: true
+        },
+        {
+          id: 'item-7',
+          name: 'Giày Chelsea boots da đen',
+          category: 'Giày',
+          color: 'Đen',
+          colorHex: '#18181b',
+          styles: ['Đi làm', 'Hẹn hò'],
+          warmth: 'Vừa phải',
+          shape: 'boots'
+        },
+        {
+          id: 'item-8',
+          name: 'Giày sneaker da tối giản',
+          category: 'Giày',
+          color: 'Trắng',
+          colorHex: '#e5e7eb',
+          styles: ['Đi làm', 'Đi chơi/Cà phê', 'Hẹn hò'],
+          warmth: 'Mát nhẹ',
+          shape: 'sneaker',
+          hasTop: true
+        }
+      ];
+
+      return rawSamples.map((s, idx) => ({
+        id: s.id,
+        name: s.name,
+        category: s.category,
+        color: s.color,
+        colorHex: s.colorHex,
+        styles: s.styles,
+        warmth: s.warmth,
+        frontImage: createSampleGarmentPng(s.shape, s.colorHex, 'front'),
+        backImage: createSampleGarmentPng(s.shape, s.colorHex, 'back'),
+        topImage: s.category === 'Giày' ? createSampleGarmentPng('sneaker', s.colorHex, 'top') : '',
+        createdAt: now - idx * 1000
+      }));
+    }
+
+    // =========================================================================
+    // 2. XỬ LÝ ẢNH & TÁCH NỀN THÔNG MINH TRÊN TRÌNH DUYỆT (CANVAS FLOOD-FILL)
+    // =========================================================================
+    function readAndResizeImage(file, maxDim = 640) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('Vui lòng chọn tệp hình ảnh hợp lệ.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => reject(new Error('Không thể giải mã hình ảnh.'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Không thể đọc tệp hình ảnh.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * Tách nền thông minh từ 4 góc ảnh (BFS Flood-Fill + Feathering chống răng cưa)
+     * và tự động crop gọn vùng trang phục có đệm lề.
+     */
+    function removeBackgroundSmart(dataUrl, tolerance = 36) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.width;
+          const h = img.height;
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const data = imgData.data;
+          const totalPixels = w * h;
+
+          // Lấy mẫu màu nền từ 4 vùng góc (mỗi góc 6x6 pixel)
+          const cornerSamples = [];
+          const patch = Math.min(6, Math.floor(w / 8), Math.floor(h / 8));
+          const corners = [
+            [0, 0],
+            [w - patch, 0],
+            [0, h - patch],
+            [w - patch, h - patch]
+          ];
+          corners.forEach(([sx, sy]) => {
+            let r = 0, g = 0, b = 0, count = 0;
+            for (let y = sy; y < sy + patch; y++) {
+              for (let x = sx; x < sx + patch; x++) {
+                const idx = (y * w + x) * 4;
+                r += data[idx];
+                g += data[idx + 1];
+                b += data[idx + 2];
+                count++;
+              }
+            }
+            if (count > 0) cornerSamples.push([r / count, g / count, b / count]);
+          });
+
+          const colorDistToBg = (r, g, b) => {
+            let minD = Infinity;
+            for (let i = 0; i < cornerSamples.length; i++) {
+              const dr = r - cornerSamples[i][0];
+              const dg = g - cornerSamples[i][1];
+              const db = b - cornerSamples[i][2];
+              const d = Math.sqrt(dr * dr + dg * dg + db * db);
+              if (d < minD) minD = d;
+            }
+            return minD;
+          };
+
+          // Mảng đánh dấu pixel nền: 0 = chưa duyệt, 1 = nền
+          const bgMask = new Uint8Array(totalPixels);
+          const queue = new Int32Array(totalPixels);
+          let head = 0;
+          let tail = 0;
+
+          const tryEnqueue = (x, y) => {
+            if (x < 0 || x >= w || y < 0 || y >= h) return;
+            const pos = y * w + x;
+            if (bgMask[pos] !== 0) return;
+            const idx = pos * 4;
+            if (data[idx + 3] < 20) {
+              bgMask[pos] = 1;
+              queue[tail++] = pos;
+              return;
+            }
+            const dist = colorDistToBg(data[idx], data[idx + 1], data[idx + 2]);
+            if (dist <= tolerance) {
+              bgMask[pos] = 1;
+              queue[tail++] = pos;
+            }
+          };
+
+          // Khởi tạo lan truyền từ toàn bộ viền ngoài bức ảnh
+          for (let x = 0; x < w; x++) {
+            tryEnqueue(x, 0);
+            tryEnqueue(x, h - 1);
+          }
+          for (let y = 0; y < h; y++) {
+            tryEnqueue(0, y);
+            tryEnqueue(w - 1, y);
+          }
+
+          while (head < tail) {
+            const pos = queue[head++];
+            const x = pos % w;
+            const y = (pos - x) / w;
+            tryEnqueue(x + 1, y);
+            tryEnqueue(x - 1, y);
+            tryEnqueue(x, y + 1);
+            tryEnqueue(x, y - 1);
+          }
+
+          // Làm mềm biên (anti-aliased edge feathering) cho các pixel sát vùng nền
+          let minX = w, minY = h, maxX = 0, maxY = 0;
+          let hasForeground = false;
+
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const pos = y * w + x;
+              const idx = pos * 4;
+              if (bgMask[pos] === 1) {
+                data[idx + 3] = 0;
+              } else {
+                // Kiểm tra lân cận 1 pixel để làm mịn răng cưa biên vải
+                let bgNeighbors = 0;
+                if (x > 0 && bgMask[pos - 1] === 1) bgNeighbors++;
+                if (x < w - 1 && bgMask[pos + 1] === 1) bgNeighbors++;
+                if (y > 0 && bgMask[pos - w] === 1) bgNeighbors++;
+                if (y < h - 1 && bgMask[pos + w] === 1) bgNeighbors++;
+
+                if (bgNeighbors > 0) {
+                  const dist = colorDistToBg(data[idx], data[idx + 1], data[idx + 2]);
+                  const ratio = Math.min(1, Math.max(0.18, (dist - tolerance * 0.7) / (tolerance * 0.6 + 1)));
+                  data[idx + 3] = Math.round(data[idx + 3] * ratio);
+                }
+
+                if (data[idx + 3] > 30) {
+                  hasForeground = true;
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+
+          // Cắt gọn theo khung bao trang phục để mô hình 3D cân đối
+          if (hasForeground && maxX > minX + 10 && maxY > minY + 10) {
+            const pad = 16;
+            const cx = Math.max(0, minX - pad);
+            const cy = Math.max(0, minY - pad);
+            const cw = Math.min(w - cx, maxX - minX + pad * 2);
+            const ch = Math.min(h - cy, maxY - minY + pad * 2);
+            const outSize = Math.max(cw, ch);
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outSize;
+            outCanvas.height = outSize;
+            const outCtx = outCanvas.getContext('2d');
+            const offsetX = Math.round((outSize - cw) / 2);
+            const offsetY = Math.round((outSize - ch) / 2);
+            outCtx.drawImage(canvas, cx, cy, cw, ch, offsetX, offsetY, cw, ch);
+            resolve(outCanvas.toDataURL('image/png'));
+          } else {
+            resolve(canvas.toDataURL('image/png'));
+          }
+        };
+        img.onerror = () => reject(new Error('Lỗi xử lý tách nền ảnh.'));
+        img.src = dataUrl;
+      });
+    }
+
+    function updateDraftImagePreview(side, dataUrl) {
+      const boxId = side === 'front' ? 'preview-front-box' : side === 'back' ? 'preview-back-box' : 'preview-top-box';
+      const clearId = side === 'front' ? 'btn-clear-front' : side === 'back' ? 'btn-clear-back' : 'btn-clear-top';
+      const restoreId = side === 'front' ? 'btn-restore-front' : side === 'back' ? 'btn-restore-back' : 'btn-restore-top';
+      const orig = side === 'front'
+        ? state.draftFrontOriginal
+        : side === 'back'
+        ? state.draftBackOriginal
+        : state.draftTopOriginal;
+      const label = side === 'front'
+        ? 'Chụp / Chọn mặt trước'
+        : side === 'back'
+        ? 'Chụp / Chọn mặt sau'
+        : 'Chụp / Chọn từ trên xuống';
+
+      const box = document.getElementById(boxId);
+      const clearBtn = document.getElementById(clearId);
+      const restoreBtn = document.getElementById(restoreId);
+
+      if (dataUrl) {
+        box.innerHTML = `<img src="${dataUrl}" alt="${label}" class="w-full h-full object-contain" />`;
+        clearBtn.classList.remove('hidden');
+        if (orig && orig !== dataUrl) restoreBtn.classList.remove('hidden');
+        else restoreBtn.classList.add('hidden');
+      } else {
+        box.innerHTML = `
+          <svg class="w-6 h-6 text-slate-400 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="text-[11px] font-medium text-slate-600">${label}</span>
+        `;
+        clearBtn.classList.add('hidden');
+        restoreBtn.classList.add('hidden');
+      }
+    }
+
+    function syncTopPhotoSectionHighlight() {
+      const cat = document.getElementById('item-category').value;
+      const section = document.getElementById('top-photo-section');
+      const badge = document.getElementById('top-photo-badge');
+      if (cat === 'Giày') {
+        section.className = 'border-2 border-brand-500 rounded-xl p-3 bg-brand-50/70 space-y-2.5 transition';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-600 text-white';
+        badge.textContent = 'Ưu tiên cho Giày (Top-Down)';
+      } else {
+        section.className = 'border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-2.5 transition';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700';
+        badge.textContent = 'Tùy chọn thêm';
+      }
+    }
+
+    async function reprocessDraftBackgrounds() {
+      if (state.draftFrontOriginal) {
+        state.draftFrontProcessed = state.autoBgRemove
+          ? await removeBackgroundSmart(state.draftFrontOriginal, state.bgTolerance)
+          : state.draftFrontOriginal;
+        updateDraftImagePreview('front', state.draftFrontProcessed);
+      }
+      if (state.draftBackOriginal) {
+        state.draftBackProcessed = state.autoBgRemove
+          ? await removeBackgroundSmart(state.draftBackOriginal, state.bgTolerance)
+          : state.draftBackOriginal;
+        updateDraftImagePreview('back', state.draftBackProcessed);
+      }
+      if (state.draftTopOriginal) {
+        state.draftTopProcessed = state.autoBgRemove
+          ? await removeBackgroundSmart(state.draftTopOriginal, state.topBgTolerance)
+          : state.draftTopOriginal;
+        updateDraftImagePreview('top', state.draftTopProcessed);
+      }
+    }
+
+    // =========================================================================
+    // 3. STUDIO 3D THREE.JS (DỰNG KHỐI EXTRUDE TỪ ALPHA MASK + XOAY 360°)
+    // =========================================================================
+    const studio3D = {
+      renderer: null,
+      scene: null,
+      camera: null,
+      controls: null,
+      turntableGroup: null,
+      animFrameId: null,
+      isOpen: false
+    };
+
+    function initThreeStudio() {
+      const container = document.getElementById('studio-3d-container');
+      if (studio3D.renderer) return;
+
+      const width = container.clientWidth || 600;
+      const height = container.clientHeight || 380;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+      camera.position.set(0, 0.35, 3.6);
+
+      // Ánh sáng studio 3 điểm (Key, Fill, Rim + Ambient)
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+      keyLight.position.set(2.5, 4.2, 3.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xe0e7ff, 0.38);
+      fillLight.position.set(-3.0, 1.8, 2.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, 0.45);
+      rimLight.position.set(0, 2.5, -3.5);
+      scene.add(rimLight);
+
+      // Bệ xoay tròn Studio
+      const pedestalGeo = new THREE.CylinderGeometry(1.18, 1.24, 0.08, 64);
+      const pedestalMat = new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.35,
+        metalness: 0.08
+      });
+      const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+      pedestal.position.y = -1.24;
+      pedestal.receiveShadow = true;
+      scene.add(pedestal);
+
+      // Vòng viền mảnh trên bệ xoay
+      const ringGeo = new THREE.RingGeometry(1.12, 1.15, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -1.198;
+      scene.add(ring);
+
+      const turntableGroup = new THREE.Group();
+      scene.add(turntableGroup);
+
+      // OrbitControls xoay 360° & zoom mượt mà bằng chuột và cảm ứng
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.enablePan = false;
+      controls.minDistance = 1.8;
+      controls.maxDistance = 6.2;
+      controls.maxPolarAngle = Math.PI * 0.62;
+      controls.minPolarAngle = Math.PI * 0.2;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 2.2;
+
+      studio3D.renderer = renderer;
+      studio3D.scene = scene;
+      studio3D.camera = camera;
+      studio3D.controls = controls;
+      studio3D.turntableGroup = turntableGroup;
+
+      window.addEventListener('resize', () => {
+        if (!studio3D.isOpen || !studio3D.renderer) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          studio3D.camera.aspect = w / h;
+          studio3D.camera.updateProjectionMatrix();
+          studio3D.renderer.setSize(w, h);
+        }
+      });
+    }
+
+    function startStudioLoop() {
+      if (studio3D.animFrameId) return;
+      const animate = () => {
+        if (!studio3D.isOpen) {
+          studio3D.animFrameId = null;
+          return;
+        }
+        studio3D.animFrameId = requestAnimationFrame(animate);
+        studio3D.controls.update();
+        studio3D.renderer.render(studio3D.scene, studio3D.camera);
+      };
+      animate();
+    }
+
+    function clearTurntableGroup() {
+      if (!studio3D.turntableGroup) return;
+      while (studio3D.turntableGroup.children.length > 0) {
+        const child = studio3D.turntableGroup.children[0];
+        studio3D.turntableGroup.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else if (child.material) {
+          child.material.dispose();
+        }
+      }
+    }
+
+    /**
+     * Dựng Mesh 3D có độ dày + bo cạnh từ đường viền alpha mask của ảnh tách nền,
+     * dán texture Mặt trước lên mặt trước, Mặt sau lên mặt lưng, và khi có ảnh chụp từ trên
+     * (hoặc là Giày) thì dựng thêm lớp mặt trên (+Y upper deck) áp texture từ trên xuống.
+     */
+    function buildExtrudedGarmentMesh(item, targetHeight = 2.05) {
+      return new Promise((resolve) => {
+        const frontSrc = item.frontImage || createSampleGarmentPng('tshirt', item.colorHex || '#18181b', 'front');
+        const backSrc = item.backImage || frontSrc;
+        const topSrc = item.topImage || (item.category === 'Giày' ? createSampleGarmentPng('sneaker', item.colorHex || '#e5e7eb', 'top') : '');
+
+        const img = new Image();
+        img.onload = () => {
+          // Tạo lưới độ phân giải 72x72 để tìm đường viền (contour) alpha mask
+          const grid = 72;
+          const off = document.createElement('canvas');
+          off.width = grid;
+          off.height = grid;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0, grid, grid);
+          const pixels = octx.getImageData(0, 0, grid, grid).data;
+
+          const isSolid = (gx, gy) => {
+            if (gx < 0 || gx >= grid || gy < 0 || gy >= grid) return false;
+            return pixels[(gy * grid + gx) * 4 + 3] > 60;
+          };
+
+          // Quét theo từng hàng ngang để lấy biên trái & biên phải tạo thành hình khép kín mượt
+          const leftPoints = [];
+          const rightPoints = [];
+          let minRow = grid, maxRow = 0;
+
+          for (let y = 0; y < grid; y++) {
+            let firstX = -1;
+            let lastX = -1;
+            for (let x = 0; x < grid; x++) {
+              if (isSolid(x, y)) {
+                if (firstX === -1) firstX = x;
+                lastX = x;
+              }
+            }
+            if (firstX !== -1 && lastX >= firstX) {
+              if (y < minRow) minRow = y;
+              if (y > maxRow) maxRow = y;
+              const ny = 0.5 - y / (grid - 1);
+              const nxL = (firstX / (grid - 1)) - 0.5;
+              const nxR = (lastX / (grid - 1)) - 0.5;
+              leftPoints.push(new THREE.Vector2(nxL, ny));
+              rightPoints.push(new THREE.Vector2(nxR, ny));
+            }
+          }
+
+          const shape = new THREE.Shape();
+          if (leftPoints.length >= 4) {
+            // Làm mượt nhẹ tọa độ X để đường viền 3D không bị bậc thang
+            const smoothPts = (pts) =>
+              pts.map((p, i) => {
+                const prev = pts[Math.max(0, i - 1)].x;
+                const next = pts[Math.min(pts.length - 1, i + 1)].x;
+                return new THREE.Vector2((prev + p.x * 2 + next) / 4, p.y);
+              });
+
+            const sLeft = smoothPts(leftPoints);
+            const sRight = smoothPts(rightPoints);
+
+            shape.moveTo(sLeft[0].x, sLeft[0].y);
+            for (let i = 1; i < sLeft.length; i++) {
+              shape.lineTo(sLeft[i].x, sLeft[i].y);
+            }
+            for (let i = sRight.length - 1; i >= 0; i--) {
+              shape.lineTo(sRight[i].x, sRight[i].y);
+            }
+            shape.closePath();
+          } else {
+            // Fallback hình bo góc mềm nếu ảnh đặc toàn khung
+            shape.moveTo(-0.42, 0.45);
+            shape.lineTo(0.42, 0.45);
+            shape.lineTo(0.42, -0.45);
+            shape.lineTo(-0.42, -0.45);
+            shape.closePath();
+          }
+
+          const isShoeOrTop = Boolean(topSrc) || item.category === 'Giày';
+          const depth = isShoeOrTop ? 0.24 : (item.category === 'Áo khoác' ? 0.14 : 0.085);
+          const extrudeSettings = {
+            steps: 1,
+            depth: depth,
+            bevelEnabled: true,
+            bevelThickness: 0.018,
+            bevelSize: 0.014,
+            bevelSegments: 3
+          };
+
+          const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+          geometry.center();
+
+          // Chuẩn hóa UV cho mặt trước (z > 0) và mặt sau (z < 0) khớp đúng tọa độ [-0.5..0.5]
+          const posAttr = geometry.attributes.position;
+          const normAttr = geometry.attributes.normal;
+          const uvAttr = geometry.attributes.uv;
+
+          // Tách group material: 0 = Mặt trước, 1 = Cạnh bên vải/đế, 2 = Mặt sau
+          geometry.clearGroups();
+          const triCount = posAttr.count / 3;
+
+          for (let t = 0; t < triCount; t++) {
+            const i0 = t * 3;
+            const nz = (normAttr.getZ(i0) + normAttr.getZ(i0 + 1) + normAttr.getZ(i0 + 2)) / 3;
+
+            let matIndex = 1; // Cạnh viền
+            if (nz > 0.45) matIndex = 0; // Mặt trước
+            else if (nz < -0.45) matIndex = 2; // Mặt sau
+
+            geometry.addGroup(i0, 3, matIndex);
+
+            for (let k = 0; k < 3; k++) {
+              const vi = i0 + k;
+              const vx = posAttr.getX(vi);
+              const vy = posAttr.getY(vi);
+              // Mặt sau lật ngang U để khớp đúng chiều nhìn từ phía sau
+              const u = matIndex === 2 ? 0.5 - vx : vx + 0.5;
+              const v = vy + 0.5;
+              uvAttr.setXY(vi, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
+            }
+          }
+          uvAttr.needsUpdate = true;
+
+          const loader = new THREE.TextureLoader();
+          const frontTex = loader.load(frontSrc);
+          frontTex.encoding = THREE.sRGBEncoding;
+
+          const backTex = loader.load(backSrc);
+          backTex.encoding = THREE.sRGBEncoding;
+
+          const sideColor = new THREE.Color(item.colorHex || '#334155');
+
+          const matFront = new THREE.MeshStandardMaterial({
+            map: frontTex,
+            transparent: true,
+            alphaTest: 0.12,
+            roughness: 0.65,
+            metalness: 0.04
+          });
+
+          const matSide = new THREE.MeshStandardMaterial({
+            color: sideColor,
+            roughness: 0.78,
+            metalness: 0.05
+          });
+
+          const matBack = new THREE.MeshStandardMaterial({
+            map: backTex,
+            transparent: true,
+            alphaTest: 0.12,
+            roughness: 0.65,
+            metalness: 0.04
+          });
+
+          const garmentGroup = new THREE.Group();
+          const mainMesh = new THREE.Mesh(geometry, [matFront, matSide, matBack]);
+          mainMesh.castShadow = true;
+          mainMesh.receiveShadow = true;
+          garmentGroup.add(mainMesh);
+
+          // Nếu có ảnh chụp từ trên xuống (Top-Down), dựng thêm deck mặt trên (+Y) áp ảnh từ trên
+          if (topSrc) {
+            const topTex = loader.load(topSrc);
+            topTex.encoding = THREE.sRGBEncoding;
+            const upperDeckGeo = new THREE.PlaneGeometry(0.86, depth * 1.12, 1, 1);
+            const upperDeckMat = new THREE.MeshStandardMaterial({
+              map: topTex,
+              transparent: true,
+              alphaTest: 0.12,
+              side: THREE.DoubleSide,
+              roughness: 0.6,
+              metalness: 0.04
+            });
+            const upperDeckMesh = new THREE.Mesh(upperDeckGeo, upperDeckMat);
+            upperDeckMesh.rotation.x = -Math.PI / 2;
+            upperDeckMesh.position.set(0, 0.28, 0.01);
+            upperDeckMesh.castShadow = true;
+            upperDeckMesh.receiveShadow = true;
+            garmentGroup.add(upperDeckMesh);
+          }
+
+          garmentGroup.scale.set(targetHeight, targetHeight, targetHeight);
+          resolve(garmentGroup);
+        };
+        img.src = frontSrc;
+      });
+    }
+
+    async function openStudio3DForSingleItem(item) {
+      const modal = document.getElementById('studio-3d-modal');
+      const loading = document.getElementById('studio-3d-loading');
+      document.getElementById('studio-3d-subtitle').textContent = `${item.category} • Màu ${item.color}`;
+      document.getElementById('studio-3d-title').textContent = item.name;
+      document.getElementById('studio-3d-meta').textContent = 'Mô hình 3D đơn món • Xoay 360°';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      studio3D.isOpen = true;
+
+      initThreeStudio();
+      clearTurntableGroup();
+      loading.classList.remove('hidden');
+
+      const mesh = await buildExtrudedGarmentMesh(item, 2.05);
+      mesh.position.set(0, -0.05, 0);
+      studio3D.turntableGroup.add(mesh);
+
+      studio3D.camera.position.set(0, 0.25, 3.35);
+      studio3D.controls.target.set(0, -0.05, 0);
+      studio3D.controls.update();
+
+      loading.classList.add('hidden');
+      startStudioLoop();
+    }
+
+    async function openStudio3DForOutfit(outfit) {
+      const modal = document.getElementById('studio-3d-modal');
+      const loading = document.getElementById('studio-3d-loading');
+      document.getElementById('studio-3d-subtitle').textContent = `Set đồ phối hoàn chỉnh (${outfit.pieces.length} món)`;
+      document.getElementById('studio-3d-title').textContent = outfit.title;
+      document.getElementById('studio-3d-meta').textContent = 'Xếp lớp & bố cục 3D toàn bộ trang phục';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      studio3D.isOpen = true;
+
+      initThreeStudio();
+      clearTurntableGroup();
+      loading.classList.remove('hidden');
+
+      // Sắp xếp vị trí 3D hợp lý: Áo trên, Quần dưới, Áo khoác lớp ngoài hơi chếch, Giày bên cạnh
+      for (const piece of outfit.pieces) {
+        let scale = 1.05;
+        let pos = [0, 0, 0];
+        let rotY = 0;
+
+        if (piece.category === 'Áo') {
+          scale = 1.05;
+          pos = [-0.24, 0.45, 0];
+        } else if (piece.category === 'Áo khoác') {
+          scale = 1.12;
+          pos = [0.36, 0.42, 0.14];
+          rotY = -0.18;
+        } else if (piece.category === 'Quần') {
+          scale = 1.15;
+          pos = [-0.15, -0.58, -0.04];
+        } else if (piece.category === 'Giày') {
+          scale = 0.65;
+          pos = [0.58, -0.82, 0.16];
+          rotY = -0.25;
+        } else {
+          scale = 0.65;
+          pos = [0.62, 0.05, 0.12];
+        }
+
+        const mesh = await buildExtrudedGarmentMesh(piece, scale);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.rotation.y = rotY;
+        studio3D.turntableGroup.add(mesh);
+      }
+
+      studio3D.camera.position.set(0, 0.25, 3.85);
+      studio3D.controls.target.set(0, -0.1, 0);
+      studio3D.controls.update();
+
+      loading.classList.add('hidden');
+      startStudioLoop();
+    }
+
+    function closeStudio3D() {
+      studio3D.isOpen = false;
+      const modal = document.getElementById('studio-3d-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4. TÍCH HỢP GEMINI API (NHẬN DIỆN ẢNH & AI STYLIST PHỐI ĐỒ)
+    // =========================================================================
+    async function callGeminiWithRetry(payload, apiKey, maxRetries = 2) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      let delay = 1000;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          return await response.json();
+        }
+        if (response.status === 429 && attempt < maxRetries) {
+          await new Promise((r) => setTimeout(r, delay));
+          delay *= 2;
+          continue;
+        }
+        const errText = await response.text();
+        throw new Error(`Gemini API lỗi (${response.status}): ${errText.slice(0, 140)}`);
+      }
+    }
+
+    /**
+     * AI Nhận diện thông tin món đồ từ ảnh mặt trước vừa chụp
+     */
+    async function recognizeGarmentWithGemini() {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) {
+        showToast('Vui lòng nhập Gemini API Key trong mục "Cài đặt AI" trước.', 'info');
+        openSettingsModal();
+        return;
+      }
+      const imageDataUrl = state.draftFrontProcessed || state.draftFrontOriginal;
+      if (!imageDataUrl) {
+        showToast('Hãy chụp hoặc chọn ảnh Mặt trước trước khi dùng AI nhận diện.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-ai-recognize');
+      const label = document.getElementById('btn-ai-recognize-label');
+      btn.disabled = true;
+      label.textContent = 'AI đang phân tích ảnh...';
+
+      try {
+        const parts = [
+          {
+            text: 'Phân tích món trang phục trong các hình ảnh (mặt trước, mặt sau, và ảnh chụp từ trên xuống nếu có — đặc biệt chú ý dây giày, lưỡi gà, mũi giày, cổ giày và đế nếu là giày) bằng tiếng Việt tự nhiên. Trả về đúng định dạng JSON theo schema.'
+          },
+          {
+            inlineData: {
+              mimeType: imageDataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png',
+              data: imageDataUrl.split(',')[1]
+            }
+          }
+        ];
+
+        const backDataUrl = state.draftBackProcessed || state.draftBackOriginal;
+        if (backDataUrl) {
+          parts.push({
+            inlineData: {
+              mimeType: backDataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png',
+              data: backDataUrl.split(',')[1]
+            }
+          });
+        }
+
+        const topDataUrl = state.draftTopProcessed || state.draftTopOriginal;
+        if (topDataUrl) {
+          parts.push({
+            inlineData: {
+              mimeType: topDataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png',
+              data: topDataUrl.split(',')[1]
+            }
+          });
+        }
+
+        const payload = {
+          contents: [
+            {
+              role: 'user',
+              parts
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                name: { type: 'STRING', description: 'Tên gọi chi tiết của món đồ bằng tiếng Việt, ví dụ: Áo polo dệt kim xanh navy' },
+                category: { type: 'STRING', enum: ['Áo', 'Quần', 'Áo khoác', 'Giày', 'Phụ kiện'] },
+                colorName: { type: 'STRING', description: 'Tên màu chủ đạo bằng tiếng Việt, ví dụ: Xanh navy' },
+                colorHex: { type: 'STRING', description: 'Mã màu hex đại diện, ví dụ: #1e3a8a' },
+                warmth: { type: 'STRING', enum: ['Mát nhẹ', 'Vừa phải', 'Giữ ấm'] },
+                occasions: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING', enum: ['Đi chơi/Cà phê', 'Đi làm', 'Hẹn hò', 'Thể thao/Dạo phố'] }
+                }
+              },
+              required: ['name', 'category', 'colorName', 'colorHex', 'warmth', 'occasions']
+            }
+          }
+        };
+
+        const result = await callGeminiWithRetry(payload, apiKey);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Không nhận được phản hồi phân tích từ Gemini.');
+
+        const parsed = JSON.parse(rawText);
+        if (parsed.name) document.getElementById('item-name').value = parsed.name;
+        if (parsed.category) document.getElementById('item-category').value = parsed.category;
+        if (parsed.colorName) document.getElementById('item-color-name').value = parsed.colorName;
+        if (parsed.colorHex && /^#[0-9A-Fa-f]{6}$/.test(parsed.colorHex)) {
+          document.getElementById('item-color-hex').value = parsed.colorHex;
+        }
+        if (parsed.warmth) document.getElementById('item-warmth').value = parsed.warmth;
+
+        if (Array.isArray(parsed.occasions) && parsed.occasions.length > 0) {
+          document.querySelectorAll('input[name="item-occasions"]').forEach((cb) => {
+            cb.checked = parsed.occasions.includes(cb.value);
+          });
+        }
+
+        showToast('AI đã tự động điền thông tin trang phục từ ảnh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Không thể nhận diện ảnh lúc này.', 'error');
+      } finally {
+        btn.disabled = false;
+        label.textContent = 'AI Nhận diện từ ảnh';
+      }
+    }
+
+    /**
+     * AI Stylist: Gọi Gemini phân tích danh sách tủ đồ hiện tại + ngữ cảnh để phối 2-3 bộ
+     */
+    async function generateOutfitsWithGemini() {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) return null;
+
+      const wardrobeSummary = state.items.map((it) => ({
+        id: it.id,
+        name: it.name,
+        category: it.category,
+        color: it.color,
+        warmth: it.warmth,
+        occasions: it.styles
+      }));
+
+      const userNote = document.getElementById('input-stylist-note').value.trim();
+      const prompt = `
+Bạn là chuyên gia tư vấn thời trang (AI Stylist) chuyên nghiệp.
+Hãy chọn từ danh sách tủ đồ hiện có dưới đây để phối ra 2 đến 3 bộ trang phục hoàn chỉnh phù hợp nhất với yêu cầu:
+- Dịp sử dụng: ${state.selectedOccasion}
+- Thời tiết: ${state.selectedWeather}
+- Phong cách ưu tiên: ${state.selectedStyle}
+- Ghi chú thêm của người dùng: ${userNote || 'Không có'}
+
+Danh sách tủ đồ hiện có (CHỈ ĐƯỢC DÙNG ĐÚNG CÁC ID TRONG DANH SÁCH NÀY):
+${JSON.stringify(wardrobeSummary)}
+
+Mỗi bộ phối nên có ít nhất 1 Áo + 1 Quần (có thể thêm Áo khoác nếu thời tiết mát/se lạnh hoặc phong cách layering, và Giày/Phụ kiện nếu có). Viết giải thích bằng tiếng Việt ngắn gọn, tinh tế về cách phối màu sắc và phom dáng.
+      `.trim();
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING', description: 'Tên bộ phối, ví dụ: Set 1: Thanh lịch tối giản buổi tối' },
+                itemIds: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' },
+                  description: 'Danh sách id các món đồ được chọn từ tủ đồ'
+                },
+                explanation: { type: 'STRING', description: 'Lý do phối màu, chất liệu và độ ấm phù hợp ngữ cảnh' }
+              },
+              required: ['title', 'itemIds', 'explanation']
+            }
+          }
+        }
+      };
+
+      const result = await callGeminiWithRetry(payload, apiKey);
+      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('Gemini không trả về dữ liệu phối đồ.');
+
+      const parsedList = JSON.parse(rawText);
+      const itemMap = new Map(state.items.map((i) => [i.id, i]));
+
+      const validOutfits = parsedList
+        .map((entry) => {
+          const pieces = (entry.itemIds || []).map((id) => itemMap.get(id)).filter(Boolean);
+          return {
+            title: entry.title || 'Gợi ý phối đồ AI',
+            pieces,
+            explanation: entry.explanation || ''
+          };
+        })
+        .filter((o) => o.pieces.length >= 2);
+
+      return validOutfits.length > 0 ? validOutfits : null;
+    }
+
+    // =========================================================================
+    // THUẬT TOÁN PHỐI ĐỒ NỘI BỘ (FALLBACK KHI CHƯA NHẬP GEMINI API KEY)
+    // =========================================================================
+    function isNeutralColor(colorName = '') {
+      const lower = colorName.toLowerCase();
+      return ['đen', 'trắng', 'xám', 'be', 'kem', 'navy', 'xanh navy'].some((k) => lower.includes(k));
+    }
+
+    function generateOutfitsOffline(seedOffset = 0) {
+      const tops = state.items.filter((i) => i.category === 'Áo');
+      const bottoms = state.items.filter((i) => i.category === 'Quần');
+      const outers = state.items.filter((i) => i.category === 'Áo khoác');
+      const shoes = state.items.filter((i) => i.category === 'Giày');
+
+      if (tops.length === 0 || bottoms.length === 0) return [];
+
+      const occasion = state.selectedOccasion;
+      const weather = state.selectedWeather;
+      const style = state.selectedStyle;
+      const isCoolWeather = weather.includes('Se lạnh') || weather.includes('Mát mẻ');
+
+      const combos = [];
+      for (const top of tops) {
+        for (const bottom of bottoms) {
+          let score = 0;
+          if (top.styles?.includes(occasion)) score += 30;
+          if (bottom.styles?.includes(occasion)) score += 30;
+          if (isNeutralColor(top.color) || isNeutralColor(bottom.color)) score += 20;
+          if (top.color.toLowerCase() !== bottom.color.toLowerCase()) score += 12;
+          if (style.includes('Smart Casual') && top.name.toLowerCase().includes('sơ mi')) score += 15;
+          if (style.includes('Streetwear') && (bottom.name.toLowerCase().includes('cargo') || top.name.toLowerCase().includes('thun'))) score += 15;
+          combos.push({ top, bottom, score });
+        }
+      }
+
+      combos.sort((a, b) => b.score - a.score);
+      const topCandidates = combos.slice(0, Math.min(combos.length, 6));
+      if (topCandidates.length === 0) return [];
+
+      const countToPick = Math.min(2, topCandidates.length);
+      const selectedOutfits = [];
+
+      for (let idx = 0; idx < countToPick; idx++) {
+        const pick = topCandidates[(idx + seedOffset) % topCandidates.length];
+        const pieces = [pick.top, pick.bottom];
+
+        if ((isCoolWeather || style.includes('Streetwear')) && outers.length > 0) {
+          const bestOuter = outers.find((o) => o.styles?.includes(occasion)) || outers[0];
+          pieces.push(bestOuter);
+        }
+
+        if (shoes.length > 0) {
+          const bestShoe = shoes.find((s) => s.styles?.includes(occasion)) || shoes[0];
+          pieces.push(bestShoe);
+        }
+
+        const layerNote = pieces.some((p) => p.category === 'Áo khoác')
+          ? 'kết hợp thêm áo khoác ngoài tăng chiều sâu phom dáng và giữ ấm'
+          : 'giữ phom gọn gàng, thoáng nhẹ';
+
+        selectedOutfits.push({
+          title: `Gợi ý #${idx + 1} • ${occasion}`,
+          pieces,
+          explanation: `Sự kết hợp giữa ${pick.top.name.toLowerCase()} (${pick.top.color}) và ${pick.bottom.name.toLowerCase()} (${pick.bottom.color}) tạo độ tương phản hài hòa, ${layerNote} theo phong cách ${style}.`
+        });
+      }
+
+      return selectedOutfits;
+    }
+
+    // =========================================================================
+    // RENDER GIAO DIỆN AI PHỐI ĐỒ & TỦ ĐỒ 3D
+    // =========================================================================
+    function renderOutfitsList(outfits, isAiPowered = false) {
+      const container = document.getElementById('outfit-results');
+
+      if (!outfits || outfits.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-800">Chưa đủ trang phục cơ bản để phối đồ</p>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">
+              Tủ đồ cần có ít nhất <strong>1 Áo</strong> và <strong>1 Quần</strong>. Hãy bấm nút <strong>"Thêm món"</strong> ở góc trên để chụp ảnh nhé.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = outfits
+        .map((outfit, idx) => {
+          const pieceRows = outfit.pieces
+            .map((item) => {
+              const thumbSrc = item.frontImage || createSampleGarmentPng('tshirt', item.colorHex || '#18181b', 'front');
+              return `
+                <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-xl checkerboard-bg border border-slate-200 p-1 shrink-0 flex items-center justify-center">
+                      <img src="${thumbSrc}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain" />
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</p>
+                      <p class="text-xs text-slate-500">${escapeHtml(item.category)} • ${escapeHtml(item.color)}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-single-3d-id="${escapeHtml(item.id)}"
+                    class="btn-single-3d px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-brand-50 text-brand-700 border border-slate-200 transition shrink-0"
+                  >
+                    3D
+                  </button>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4">
+              <div class="space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${isAiPowered ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700'}">
+                    ${escapeHtml(outfit.title)}
+                  </span>
+                  <button
+                    type="button"
+                    data-outfit-idx="${idx}"
+                    class="btn-outfit-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition shrink-0"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                    </svg>
+                    <span>Xem 3D cả set</span>
+                  </button>
+                </div>
+
+                <div class="space-y-2">
+                  ${pieceRows}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100">
+                <p class="text-xs leading-relaxed text-slate-600">
+                  <strong class="text-slate-800">${isAiPowered ? 'Gemini AI Stylist:' : 'Gợi ý phối đồ:'}</strong> ${escapeHtml(outfit.explanation)}
+                </p>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.btn-single-3d').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.items.find((i) => i.id === btn.getAttribute('data-single-3d-id'));
+          if (item) openStudio3DForSingleItem(item);
+        });
+      });
+
+      container.querySelectorAll('.btn-outfit-3d').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-outfit-idx'));
+          if (outfits[idx]) openStudio3DForOutfit(outfits[idx]);
+        });
+      });
+    }
+
+    async function refreshOutfits(forceRegenerate = false) {
+      const btn = document.getElementById('btn-generate-outfits');
+      const label = document.getElementById('btn-generate-label');
+      const apiKey = getGeminiApiKey();
+
+      if (apiKey && forceRegenerate) {
+        btn.disabled = true;
+        label.textContent = 'AI đang phối đồ...';
+        try {
+          const aiResult = await generateOutfitsWithGemini();
+          if (aiResult && aiResult.length > 0) {
+            state.aiOutfits = aiResult;
+            renderOutfitsList(aiResult, true);
+            showToast('Gemini AI đã tạo xong gợi ý phối đồ từ tủ của bạn!', 'success');
+            return;
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Lỗi gọi Gemini API, chuyển sang gợi ý nội bộ.', 'error');
+        } finally {
+          btn.disabled = false;
+          label.textContent = 'Gợi ý set đồ ngay';
+        }
+      }
+
+      const offlineOutfits = generateOutfitsOffline(state.seedOffset);
+      renderOutfitsList(offlineOutfits, false);
+    }
+
+    function renderWardrobe() {
+      document.getElementById('wardrobe-count').textContent = state.items.length;
+
+      const filtered = state.items.filter((item) => {
+        const matchCat = state.filterCategory === 'Tất cả' || item.category === state.filterCategory;
+        const matchOcc = state.filterOccasion === 'Tất cả' || (item.styles && item.styles.includes(state.filterOccasion));
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.color.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q);
+        return matchCat && matchOcc && matchSearch;
+      });
+
+      const grid = document.getElementById('wardrobe-grid');
+      const emptyBox = document.getElementById('wardrobe-empty');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      grid.innerHTML = filtered
+        .map((item) => {
+          const frontSrc = item.frontImage || createSampleGarmentPng('tshirt', item.colorHex || '#18181b', 'front');
+          const hasBack = Boolean(item.backImage);
+          const hasTop = Boolean(item.topImage);
+          const angleBadgeText = hasTop
+            ? '3 góc (Trước • Sau • Trên)'
+            : hasBack
+            ? '2 mặt (Trước & Sau)'
+            : 'Mặt trước';
+          const occasionBadges = (item.styles || [])
+            .map(
+              (st) =>
+                `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHtml(st)}</span>`
+            )
+            .join('');
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between gap-3 hover:border-slate-300 transition">
+              <div class="space-y-3">
+                <!-- Khung ảnh tách nền + nút mở Studio 3D xoay 360° -->
+                <div
+                  data-open-3d-id="${escapeHtml(item.id)}"
+                  class="card-preview-3d group relative aspect-[4/3] rounded-xl checkerboard-bg border border-slate-200 overflow-hidden cursor-pointer flex items-center justify-center p-3"
+                >
+                  <img
+                    src="${frontSrc}"
+                    alt="${escapeHtml(item.name)}"
+                    class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                  />
+
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold ${hasTop ? 'bg-brand-700/90 text-white' : 'bg-slate-900/75 text-white'} backdrop-blur-2xs">
+                    ${angleBadgeText}
+                  </span>
+
+                  <button
+                    type="button"
+                    data-open-3d-id="${escapeHtml(item.id)}"
+                    class="btn-open-3d absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md transition"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                    </svg>
+                    <span>Xoay 3D</span>
+                  </button>
+                </div>
+
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600">
+                      ${escapeHtml(item.category)}
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug break-words">
+                      ${escapeHtml(item.name)}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-delete-id="${escapeHtml(item.id)}"
+                    data-delete-name="${escapeHtml(item.name)}"
+                    class="btn-delete-item p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                    title="Xóa món này"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+                  ${occasionBadges}
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full ring-1 ring-slate-300" style="background-color: ${item.colorHex};"></span>
+                  <span>Màu: <strong class="text-slate-700">${escapeHtml(item.color)}</strong></span>
+                </span>
+                <span>${escapeHtml(item.warmth || 'Mát nhẹ')}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('[data-open-3d-id]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find((i) => i.id === el.getAttribute('data-open-3d-id'));
+          if (item) openStudio3DForSingleItem(item);
+        });
+      });
+
+      grid.querySelectorAll('.btn-delete-item').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.pendingDeleteId = btn.getAttribute('data-delete-id');
+          const itemName = btn.getAttribute('data-delete-name') || 'món này';
+          document.getElementById('delete-modal-desc').textContent =
+            `Bạn có chắc muốn xóa "${itemName}" khỏi tủ đồ 3D không?`;
+          openDeleteModal();
+        });
+      });
+    }
+
+    // =========================================================================
+    // QUẢN LÝ CHUYỂN TAB & MODAL
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const stylistView = document.getElementById('view-stylist');
+      const wardrobeView = document.getElementById('view-wardrobe');
+      const tabStylist = document.getElementById('tab-stylist');
+      const tabWardrobe = document.getElementById('tab-wardrobe');
+
+      if (tabName === 'stylist') {
+        stylistView.classList.remove('hidden');
+        wardrobeView.classList.add('hidden');
+        tabStylist.className = 'tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-brand-700 shadow-xs transition';
+        tabWardrobe.className = 'tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+      } else {
+        stylistView.classList.add('hidden');
+        wardrobeView.classList.remove('hidden');
+        tabWardrobe.className = 'tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-brand-700 shadow-xs transition';
+        tabStylist.className = 'tab-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function openAddModal() {
+      const modal = document.getElementById('add-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('add-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('input-gemini-key').value = getGeminiApiKey();
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openDeleteModal() {
+      const modal = document.getElementById('delete-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      state.pendingDeleteId = null;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // GẮN SỰ KIỆN GIAO DIỆN
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById('tab-stylist').addEventListener('click', () => switchTab('stylist'));
+      document.getElementById('tab-wardrobe').addEventListener('click', () => switchTab('wardrobe'));
+
+      // Bộ chọn ngữ cảnh phối đồ
+      document.getElementById('select-occasion').addEventListener('change', (e) => {
+        state.selectedOccasion = e.target.value;
+        refreshOutfits(false);
+      });
+      document.getElementById('select-weather').addEventListener('change', (e) => {
+        state.selectedWeather = e.target.value;
+        refreshOutfits(false);
+      });
+      document.getElementById('select-style').addEventListener('change', (e) => {
+        state.selectedStyle = e.target.value;
+        refreshOutfits(false);
+      });
+
+      document.getElementById('btn-generate-outfits').addEventListener('click', () => {
+        state.seedOffset += 1;
+        refreshOutfits(true);
+      });
+
+      // Tìm kiếm & lọc tủ đồ
+      document.getElementById('input-search').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderWardrobe();
+      });
+
+      document.getElementById('filter-occasion').addEventListener('change', (e) => {
+        state.filterOccasion = e.target.value;
+        renderWardrobe();
+      });
+
+      document.querySelectorAll('.cat-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.filterCategory = pill.getAttribute('data-cat');
+          document.querySelectorAll('.cat-pill').forEach((p) => {
+            p.className = 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition';
+          });
+          pill.className = 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition';
+          renderWardrobe();
+        });
+      });
+
+      // Khôi phục dữ liệu mẫu
+      document.getElementById('btn-reset-sample').addEventListener('click', async () => {
+        const samples = buildInitialSampleItems();
+        await dbSeedAllItems(samples);
+        state.items = samples;
+        state.filterCategory = 'Tất cả';
+        state.filterOccasion = 'Tất cả';
+        state.searchQuery = '';
+        document.getElementById('input-search').value = '';
+        document.getElementById('filter-occasion').value = 'Tất cả';
+        renderWardrobe();
+        refreshOutfits(false);
+        showToast('Đã khôi phục bộ sưu tập mẫu 3D ban đầu.', 'success');
+      });
+
+      // Modal thêm món đồ & tách nền tự động
+      document.getElementById('btn-open-add').addEventListener('click', () => {
+        syncTopPhotoSectionHighlight();
+        openAddModal();
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', closeAddModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeAddModal);
+      document.getElementById('item-category').addEventListener('change', syncTopPhotoSectionHighlight);
+
+      const handlePhotoInput = async (e, side) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const tol = side === 'top' ? state.topBgTolerance : state.bgTolerance;
+          const original = await readAndResizeImage(file, 640);
+          const processed = state.autoBgRemove
+            ? await removeBackgroundSmart(original, tol)
+            : original;
+
+          if (side === 'front') {
+            state.draftFrontOriginal = original;
+            state.draftFrontProcessed = processed;
+          } else if (side === 'back') {
+            state.draftBackOriginal = original;
+            state.draftBackProcessed = processed;
+          } else {
+            state.draftTopOriginal = original;
+            state.draftTopProcessed = processed;
+          }
+          updateDraftImagePreview(side, processed);
+        } catch (err) {
+          showToast(err.message || 'Không thể xử lý hình ảnh.', 'error');
+        }
+      };
+
+      document.getElementById('input-front-photo').addEventListener('change', (e) => handlePhotoInput(e, 'front'));
+      document.getElementById('input-back-photo').addEventListener('change', (e) => handlePhotoInput(e, 'back'));
+      document.getElementById('input-top-photo').addEventListener('change', (e) => handlePhotoInput(e, 'top'));
+
+      document.getElementById('btn-restore-front').addEventListener('click', () => {
+        if (!state.draftFrontOriginal) return;
+        state.draftFrontProcessed = state.draftFrontOriginal;
+        updateDraftImagePreview('front', state.draftFrontProcessed);
+      });
+
+      document.getElementById('btn-restore-back').addEventListener('click', () => {
+        if (!state.draftBackOriginal) return;
+        state.draftBackProcessed = state.draftBackOriginal;
+        updateDraftImagePreview('back', state.draftBackProcessed);
+      });
+
+      document.getElementById('btn-restore-top').addEventListener('click', () => {
+        if (!state.draftTopOriginal) return;
+        state.draftTopProcessed = state.draftTopOriginal;
+        updateDraftImagePreview('top', state.draftTopProcessed);
+      });
+
+      document.getElementById('btn-clear-front').addEventListener('click', () => {
+        state.draftFrontOriginal = '';
+        state.draftFrontProcessed = '';
+        document.getElementById('input-front-photo').value = '';
+        updateDraftImagePreview('front', '');
+      });
+
+      document.getElementById('btn-clear-back').addEventListener('click', () => {
+        state.draftBackOriginal = '';
+        state.draftBackProcessed = '';
+        document.getElementById('input-back-photo').value = '';
+        updateDraftImagePreview('back', '');
+      });
+
+      document.getElementById('btn-clear-top').addEventListener('click', () => {
+        state.draftTopOriginal = '';
+        state.draftTopProcessed = '';
+        document.getElementById('input-top-photo').value = '';
+        updateDraftImagePreview('top', '');
+      });
+
+      document.getElementById('slider-bg-tolerance').addEventListener('input', (e) => {
+        state.bgTolerance = Number(e.target.value);
+        document.getElementById('bg-tolerance-val').textContent = state.bgTolerance;
+      });
+      document.getElementById('slider-bg-tolerance').addEventListener('change', reprocessDraftBackgrounds);
+
+      document.getElementById('slider-top-bg-tolerance').addEventListener('input', (e) => {
+        state.topBgTolerance = Number(e.target.value);
+        document.getElementById('top-bg-tolerance-val').textContent = state.topBgTolerance;
+      });
+      document.getElementById('slider-top-bg-tolerance').addEventListener('change', reprocessDraftBackgrounds);
+
+      document.getElementById('chk-auto-bg-remove').addEventListener('change', (e) => {
+        state.autoBgRemove = e.target.checked;
+        reprocessDraftBackgrounds();
+      });
+
+      // AI Nhận diện từ ảnh
+      document.getElementById('btn-ai-recognize').addEventListener('click', recognizeGarmentWithGemini);
+
+      // Chọn màu mẫu nhanh
+      document.querySelectorAll('.color-swatch').forEach((swatch) => {
+        swatch.addEventListener('click', () => {
+          document.getElementById('item-color-hex').value = swatch.getAttribute('data-hex');
+          document.getElementById('item-color-name').value = swatch.getAttribute('data-cname');
+        });
+      });
+
+      // Lưu món đồ mới vào IndexedDB
+      document.getElementById('add-item-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('item-name').value.trim();
+        if (!name) {
+          showToast('Vui lòng nhập tên món trang phục.', 'error');
+          return;
+        }
+
+        const category = document.getElementById('item-category').value;
+        const color = document.getElementById('item-color-name').value.trim() || 'Trung tính';
+        const colorHex = document.getElementById('item-color-hex').value;
+        const warmth = document.getElementById('item-warmth').value;
+        const checkedOccasions = Array.from(document.querySelectorAll('input[name="item-occasions"]:checked')).map(
+          (cb) => cb.value
+        );
+
+        const shapeFallbackMap = {
+          'Áo': 'tshirt',
+          'Quần': 'trousers',
+          'Áo khoác': 'bomber',
+          'Giày': 'sneaker',
+          'Phụ kiện': 'tshirt'
+        };
+
+        const finalFront =
+          state.draftFrontProcessed ||
+          createSampleGarmentPng(shapeFallbackMap[category] || 'tshirt', colorHex, 'front');
+        const finalBack =
+          state.draftBackProcessed ||
+          (state.draftFrontProcessed
+            ? state.draftFrontProcessed
+            : createSampleGarmentPng(shapeFallbackMap[category] || 'tshirt', colorHex, 'back'));
+        const finalTop =
+          state.draftTopProcessed ||
+          (category === 'Giày' ? createSampleGarmentPng('sneaker', colorHex, 'top') : '');
+
+        const newItem = {
+          id: 'item-' + Date.now(),
+          name,
+          category,
+          color,
+          colorHex,
+          styles: checkedOccasions.length > 0 ? checkedOccasions : ['Đi chơi/Cà phê'],
+          warmth,
+          frontImage: finalFront,
+          backImage: finalBack,
+          topImage: finalTop,
+          createdAt: Date.now()
+        };
+
+        try {
+          await dbPutItem(newItem);
+          state.items.unshift(newItem);
+          renderWardrobe();
+          refreshOutfits(false);
+          closeAddModal();
+
+          e.target.reset();
+          state.draftFrontOriginal = '';
+          state.draftFrontProcessed = '';
+          state.draftBackOriginal = '';
+          state.draftBackProcessed = '';
+          state.draftTopOriginal = '';
+          state.draftTopProcessed = '';
+          updateDraftImagePreview('front', '');
+          updateDraftImagePreview('back', '');
+          updateDraftImagePreview('top', '');
+          syncTopPhotoSectionHighlight();
+          document.getElementById('item-color-hex').value = '#18181b';
+          document.getElementById('item-color-name').value = 'Đen';
+
+          showToast(`Đã lưu "${name}" vào tủ đồ 3D!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Lỗi khi lưu vào IndexedDB.', 'error');
+        }
+      });
+
+      // Điều khiển Studio 3D
+      document.getElementById('btn-close-studio').addEventListener('click', closeStudio3D);
+      document.getElementById('btn-3d-front').addEventListener('click', () => {
+        if (!studio3D.camera || !studio3D.controls) return;
+        studio3D.controls.autoRotate = false;
+        document.getElementById('label-3d-autorotate').textContent = 'Xoay 360°';
+        studio3D.camera.position.set(0, 0.2, 3.45);
+        studio3D.controls.update();
+      });
+      document.getElementById('btn-3d-back').addEventListener('click', () => {
+        if (!studio3D.camera || !studio3D.controls) return;
+        studio3D.controls.autoRotate = false;
+        document.getElementById('label-3d-autorotate').textContent = 'Xoay 360°';
+        studio3D.camera.position.set(0, 0.2, -3.45);
+        studio3D.controls.update();
+      });
+      document.getElementById('btn-3d-top').addEventListener('click', () => {
+        if (!studio3D.camera || !studio3D.controls) return;
+        studio3D.controls.autoRotate = false;
+        document.getElementById('label-3d-autorotate').textContent = 'Xoay 360°';
+        studio3D.camera.position.set(0, 3.25, 0.45);
+        studio3D.controls.update();
+      });
+      document.getElementById('btn-3d-autorotate').addEventListener('click', () => {
+        if (!studio3D.controls) return;
+        studio3D.controls.autoRotate = !studio3D.controls.autoRotate;
+        document.getElementById('label-3d-autorotate').textContent = studio3D.controls.autoRotate
+          ? 'Xoay 360° (Đang bật)'
+          : 'Xoay 360°';
+      });
+
+      // Cài đặt Gemini API Key
+      document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+      document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
+
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        const key = document.getElementById('input-gemini-key').value.trim();
+        try {
+          localStorage.setItem(KEY_GEMINI_API, key);
+          updateAiStatusIndicator();
+          closeSettingsModal();
+          showToast(key ? 'Đã lưu Gemini API Key!' : 'Đã cập nhật cấu hình trống.', 'success');
+        } catch (e) {
+          showToast('Không thể lưu API Key vào trình duyệt.', 'error');
+        }
+      });
+
+      document.getElementById('btn-clear-key').addEventListener('click', () => {
+        localStorage.removeItem(KEY_GEMINI_API);
+        document.getElementById('input-gemini-key').value = '';
+        updateAiStatusIndicator();
+        showToast('Đã xóa Gemini API Key.', 'info');
+      });
+
+      // Modal xóa món đồ
+      document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
+      document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+        if (!state.pendingDeleteId) return;
+        try {
+          await dbDeleteItem(state.pendingDeleteId);
+          state.items = state.items.filter((i) => i.id !== state.pendingDeleteId);
+          renderWardrobe();
+          refreshOutfits(false);
+          showToast('Đã xóa trang phục khỏi tủ đồ 3D.', 'success');
+        } catch (err) {
+          showToast('Không thể xóa món đồ lúc này.', 'error');
+        }
+        closeDeleteModal();
+      });
+    }
+
+    // =========================================================================
+    // KHỞI CHẠY ỨNG DỤNG KHI TRANG TẢI XONG
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      updateAiStatusIndicator();
+      bindEvents();
+
+      try {
+        let items = await dbGetAllItems();
+        if (!items || items.length === 0) {
+          items = buildInitialSampleItems();
+          await dbSeedAllItems(items);
+        }
+        state.items = items;
+      } catch (err) {
+        console.error('Lỗi khởi tạo IndexedDB:', err);
+        state.items = buildInitialSampleItems();
+      }
+
+      renderWardrobe();
+      refreshOutfits(false);
+    });
+  </script>
+</body>
+</html>
