@@ -177,6 +177,23 @@
                     <textarea id="promptInput" rows="2" 
                         class="w-full px-3 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-blue-600 transition"
                         placeholder="Mô tả chi tiết: Chất denim wash nhẹ, dáng suông, túi sau..."></textarea>
+
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <button type="button" onclick="analyzeGarmentDetailsWithAI()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            Lọc AI Nhận Diện Chi Tiết
+                        </button>
+                        <span id="aiDetailBadge" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">Sẵn sàng quét</span>
+                    </div>
+
+                    <div id="aiGarmentDetailsCard" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-indigo-950">Chi tiết trang phục AI nhận diện:</span>
+                            <button type="button" onclick="applyDetectedDetailsTo3D()" class="text-[11px] font-bold text-indigo-700 hover:underline">Áp dụng lên 3D</button>
+                        </div>
+                        <div id="aiDetailChips" class="flex flex-wrap gap-1.5"></div>
+                        <p id="aiDetailSummary" class="text-[11px] text-gray-700 leading-relaxed"></p>
+                    </div>
                 </div>
 
                 <!-- 2. Front & Back Image Upload + Product vs Background Scanner -->
@@ -229,7 +246,15 @@
                             </div>
                         </div>
 
-                        <div id="segBreakdownBox" class="bg-white rounded-lg p-2 border border-gray-200 text-[11px] space-y-1">
+                        <div id="segBreakdownBox" class="bg-white rounded-lg p-2.5 border border-gray-200 text-[11px] space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="photoModeBadge" class="font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full text-[10px]">Dạng ảnh: Tự động</span>
+                                <select id="photoCaptureModeSelect" onchange="handlePhotoCaptureModeChange(this.value)" class="text-[10px] font-semibold text-black border border-gray-300 rounded-md px-1.5 py-0.5">
+                                    <option value="auto" selected>Tự nhận diện</option>
+                                    <option value="flat_lay">Trải phẳng (Flat-lay)</option>
+                                    <option value="mannequin">Trên manocanh / 3D</option>
+                                </select>
+                            </div>
                             <div id="segStatsText" class="text-gray-700">Chưa có dữ liệu quét.</div>
                             <div class="text-[10px] text-gray-500">Xanh ngọc = Vùng sản phẩm giữ lại • Đỏ nhạt = Phông nền loại bỏ.</div>
                         </div>
@@ -901,7 +926,21 @@
             return tex;
         }
 
-        function buildSideMappedTexture(sourceDrawable, fallbackHex) {
+        function getResolvedPhotoCaptureMode() {
+            const sel = document.getElementById('photoCaptureModeSelect');
+            const chosen = sel ? sel.value : 'auto';
+            if (chosen === 'flat_lay' || chosen === 'mannequin') return chosen;
+            const info = frontSegInfo || backSegInfo;
+            if (info && info.detectedCaptureType) return info.detectedCaptureType;
+            return 'flat_lay';
+        }
+
+        function handlePhotoCaptureModeChange() {
+            renderSegmentationStats();
+            buildSmoothGarmentModel();
+        }
+
+        function buildSideMappedTexture(sourceDrawable, fallbackHex, legHalf = null) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
             canvas.height = 512;
@@ -916,11 +955,31 @@
             }
 
             if (sourceDrawable) {
-                const drawW = 340;
-                const drawH = 440;
-                const dx = (512 - drawW) / 2;
-                const dy = (512 - drawH) / 2;
-                ctx.drawImage(sourceDrawable, dx, dy, drawW, drawH);
+                const sw = sourceDrawable.width || 256;
+                const sh = sourceDrawable.height || 256;
+                const mode = getResolvedPhotoCaptureMode();
+
+                if (legHalf === 'left' || legHalf === 'right') {
+                    if (mode === 'mannequin') {
+                        const sx = legHalf === 'left' ? sw * 0.18 : sw * 0.49;
+                        const cropW = sw * 0.33;
+                        const sy = sh * 0.28;
+                        const cropH = sh * 0.68;
+                        ctx.drawImage(sourceDrawable, sx, sy, cropW, cropH, 114, 16, 284, 480);
+                    } else {
+                        const sx = legHalf === 'left' ? sw * 0.16 : sw * 0.485;
+                        const cropW = sw * 0.355;
+                        const sy = sh * 0.26;
+                        const cropH = sh * 0.70;
+                        ctx.drawImage(sourceDrawable, sx, sy, cropW, cropH, 104, 14, 304, 484);
+                    }
+                } else {
+                    const drawW = mode === 'mannequin' ? 324 : 344;
+                    const drawH = mode === 'mannequin' ? 436 : 444;
+                    const dx = (512 - drawW) / 2;
+                    const dy = (512 - drawH) / 2;
+                    ctx.drawImage(sourceDrawable, dx, dy, drawW, drawH);
+                }
             }
 
             const texture = new THREE.CanvasTexture(canvas);
@@ -983,6 +1042,13 @@
             const bottomMatType = document.getElementById('bottomMaterialSelect').value;
             const currentCat = document.getElementById('garmentTypeSelect').value;
 
+            const prof = lastDetectedGarmentProfile || {};
+            const captureMode = getResolvedPhotoCaptureMode();
+            const legScale = prof.silhouetteMode === 'wide' ? 1.16 : (prof.silhouetteMode === 'slim' ? 0.88 : 1.0);
+            const modeFoldFactor = captureMode === 'flat_lay' ? 0.65 : 1.05;
+            const hipZScale = captureMode === 'mannequin' ? 0.82 : 0.76;
+            const legZScale = captureMode === 'mannequin' ? 0.98 : 0.94;
+
             const bumpTexBottom = createFabricBumpTexture(bottomMatType, drapeVal);
             const bumpTexTop = createFabricBumpTexture(topMatType, drapeVal);
 
@@ -992,20 +1058,21 @@
             const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
             const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            // Smooth tapered limb/torso helper using LatheGeometry with natural profile curve
-            function createLatheGarmentTube(profilePoints, zDepthScale = 0.72, radialSegs = 64, foldAmp = 0.003) {
-                const pts = profilePoints.map(([r, y]) => new THREE.Vector2(Math.max(0.008, r), y));
-                const geo = new THREE.LatheGeometry(pts, radialSegs);
+            function buildSculptedTube(radiusCurveFn, height, yCenter, zScale = 0.76, radialSegs = 80, heightSegs = 52, foldAmp = 0.0022) {
+                const geo = new THREE.CylinderGeometry(1, 1, height, radialSegs, heightSegs, false);
                 const pos = geo.attributes.position;
                 const v = new THREE.Vector3();
 
                 for (let i = 0; i < pos.count; i++) {
                     v.fromBufferAttribute(pos, i);
+                    const t = (v.y + height / 2) / height;
+                    const r = Math.max(0.005, radiusCurveFn(t));
                     const angle = Math.atan2(v.z, v.x);
-                    v.z *= zDepthScale;
-                    const softFold = Math.cos(angle * 4) * foldAmp;
-                    v.x += Math.cos(angle) * softFold;
-                    v.z += Math.sin(angle) * softFold;
+
+                    const fold = Math.cos(angle * 4) * foldAmp * Math.sin(t * Math.PI);
+                    v.x = Math.cos(angle) * (r + fold);
+                    v.z = Math.sin(angle) * (r + fold) * zScale;
+                    v.y = v.y + yCenter;
                     pos.setXYZ(i, v.x, v.y, v.z);
                 }
                 geo.computeVertexNormals();
@@ -1016,60 +1083,40 @@
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
 
-            const topFrontMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(topFrontSrc, topColor),
-                roughness: topMatType === 'silk' ? 0.25 : 0.76,
-                metalness: 0.04,
+            const topRough = (currentCat === 'top' && prof.roughnessTarget) ? prof.roughnessTarget : (topMatType === 'silk' ? 0.25 : 0.76);
+            const topMetal = (currentCat === 'top' && prof.metalnessTarget !== undefined) ? prof.metalnessTarget : 0.04;
+            const topBump = (currentCat === 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.006 * drapeVal + 0.0015);
+
+            const topMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(topFrontSrc || topBackSrc, topColor),
+                roughness: topRough,
+                metalness: topMetal,
                 bumpMap: bumpTexTop,
-                bumpScale: 0.008 * drapeVal + 0.0015
-            });
-            const topBackMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(topBackSrc, topColor),
-                roughness: topMatType === 'silk' ? 0.25 : 0.76,
-                metalness: 0.04,
-                bumpMap: bumpTexTop,
-                bumpScale: 0.008 * drapeVal + 0.0015
+                bumpScale: topBump
             });
 
-            // Natural chest -> waist -> hem contour
-            const torsoProfile = [
-                [0.195, -0.26],
-                [0.205, -0.13],
-                [0.182, 0.00],
-                [0.215, 0.16],
-                [0.228, 0.25],
-                [0.115, 0.28]
-            ];
-            const torsoMesh = new THREE.Mesh(createLatheGarmentTube(torsoProfile, 0.68, 64, 0.003 * drapeVal), topFrontMat);
-            torsoMesh.position.set(0, 1.32, 0);
+            const torsoGeo = buildSculptedTube((t) => {
+                if (t < 0.35) return 0.185 - 0.01 * Math.sin((t / 0.35) * Math.PI);
+                if (t < 0.85) return 0.185 + 0.04 * ((t - 0.35) / 0.5);
+                return 0.225 * (1 - (t - 0.85) / 0.15) + 0.095 * ((t - 0.85) / 0.15);
+            }, 0.52, 1.33, 0.72, 80, 52, 0.0022 * drapeVal);
+
+            const torsoMesh = new THREE.Mesh(torsoGeo, topMat);
             torsoMesh.castShadow = true;
             torsoMesh.receiveShadow = true;
             topMesh.add(torsoMesh);
 
-            // Subtle front/back artwork placement curved slightly with torso
-            if (topFrontSrc) {
-                const fArt = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.36, 12, 16), topFrontMat);
-                fArt.position.set(0, 1.33, 0.156);
-                topMesh.add(fArt);
-            }
-            if (topBackSrc) {
-                const bArt = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.36, 12, 16), topBackMat);
-                bArt.position.set(0, 1.33, -0.156);
-                bArt.rotation.y = Math.PI;
-                topMesh.add(bArt);
-            }
+            const collarGeo = new THREE.TorusGeometry(0.092, 0.011, 18, 48);
+            const collarMesh = new THREE.Mesh(collarGeo, topMat);
+            collarMesh.position.set(0, 1.585, 0);
+            collarMesh.rotation.x = Math.PI / 2;
+            topMesh.add(collarMesh);
 
-            // Natural angled sleeves
             [-1, 1].forEach(side => {
-                const sleeveProfile = [
-                    [0.062, -0.12],
-                    [0.068, -0.04],
-                    [0.078, 0.06],
-                    [0.085, 0.12]
-                ];
-                const sleeve = new THREE.Mesh(createLatheGarmentTube(sleeveProfile, 0.92, 36, 0.0025 * drapeVal), topFrontMat);
-                sleeve.position.set(side * 0.255, 1.45, 0);
-                sleeve.rotation.z = side * 0.32;
+                const sleeveGeo = buildSculptedTube((t) => 0.062 + 0.022 * t, 0.22, 1.44, 0.92, 44, 24, 0.002 * drapeVal);
+                const sleeve = new THREE.Mesh(sleeveGeo, topMat);
+                sleeve.position.set(side * 0.245, 0, 0);
+                sleeve.rotation.z = side * 0.34;
                 sleeve.castShadow = true;
                 topMesh.add(sleeve);
             });
@@ -1078,68 +1125,63 @@
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
 
-            const bottomFrontMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(bottomFrontSrc, bottomColor),
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.82,
-                metalness: 0.03,
+            const botRough = (currentCat !== 'top' && prof.roughnessTarget) ? prof.roughnessTarget : (bottomMatType === 'silk' ? 0.28 : 0.82);
+            const botMetal = (currentCat !== 'top' && prof.metalnessTarget !== undefined) ? prof.metalnessTarget : 0.03;
+            const botBump = (currentCat !== 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.0075 * drapeVal + 0.0015);
+
+            const hipMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(bottomFrontSrc || bottomBackSrc, bottomColor),
+                roughness: botRough,
+                metalness: botMetal,
                 bumpMap: bumpTexBottom,
-                bumpScale: 0.009 * drapeVal + 0.002
-            });
-            const bottomBackMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(bottomBackSrc, bottomColor),
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.82,
-                metalness: 0.03,
-                bumpMap: bumpTexBottom,
-                bumpScale: 0.009 * drapeVal + 0.002
+                bumpScale: botBump
             });
 
-            // Natural hip & seat contour (y = 0.84 to 1.06)
-            const hipProfile = [
-                [0.195, -0.11],
-                [0.228, -0.02],
-                [0.215, 0.05],
-                [0.188, 0.11]
-            ];
-            const hipMesh = new THREE.Mesh(createLatheGarmentTube(hipProfile, 0.72, 64, 0.0025 * drapeVal), bottomFrontMat);
-            hipMesh.position.set(0, 0.95, 0);
+            const hipGeo = buildSculptedTube((t) => {
+                return (0.195 + 0.03 * Math.sin(t * Math.PI)) * (0.94 + 0.06 * legScale);
+            }, 0.22, 0.95, hipZScale, 80, 32, 0.002 * drapeVal * modeFoldFactor);
+            const hipMesh = new THREE.Mesh(hipGeo, hipMat);
             hipMesh.castShadow = true;
             hipMesh.receiveShadow = true;
             bottomMesh.add(hipMesh);
 
-            // Two natural tapered trouser legs from crotch/hip down to ankle (y = 0.02 to 0.88)
-            const legProfile = [
-                [0.088, -0.43], // ankle cuff
-                [0.092, -0.22], // lower calf
-                [0.104, 0.00],  // knee
-                [0.118, 0.24],  // mid-thigh
-                [0.124, 0.43]   // upper thigh
-            ];
+            const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.196, 0.038, 64, 1, false), hipMat);
+            waistBand.position.set(0, 1.055, 0);
+            waistBand.scale.z = 0.76;
+            bottomMesh.add(waistBand);
+
+            const bottomSource = bottomFrontSrc || bottomBackSrc;
             [-1, 1].forEach(side => {
-                const legGeo = createLatheGarmentTube(legProfile, 0.94, 48, 0.003 * drapeVal);
-                const leg = new THREE.Mesh(legGeo, bottomFrontMat);
-                leg.position.set(side * 0.105, 0.45, 0);
+                const halfName = side < 0 ? 'left' : 'right';
+                const legMat = new THREE.MeshStandardMaterial({
+                    map: buildSideMappedTexture(bottomSource, bottomColor, halfName),
+                    roughness: botRough,
+                    metalness: botMetal,
+                    bumpMap: bumpTexBottom,
+                    bumpScale: botBump
+                });
+
+                const legGeo = buildSculptedTube((t) => {
+                    const baseR = 0.086 + 0.022 * t + 0.007 * Math.sin(t * Math.PI);
+                    return baseR * legScale;
+                }, 0.86, 0.45, legZScale, 60, 48, 0.0022 * drapeVal * modeFoldFactor);
+                const leg = new THREE.Mesh(legGeo, legMat);
+                leg.position.set(side * (0.102 * legScale), 0, 0);
                 leg.castShadow = true;
                 leg.receiveShadow = true;
                 bottomMesh.add(leg);
-            });
 
-            // Front & back fabric texture detail mapped seamlessly onto leg/hip region
-            if (bottomFrontSrc) {
-                const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.62, 12, 20), bottomFrontMat);
-                frontPanel.position.set(0, 0.56, 0.122);
-                bottomMesh.add(frontPanel);
-            }
-            if (bottomBackSrc) {
-                const backPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.62, 12, 20), bottomBackMat);
-                backPanel.position.set(0, 0.56, -0.122);
-                backPanel.rotation.y = Math.PI;
-                bottomMesh.add(backPanel);
-            }
+                const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.086 * legScale, 0.006, 12, 40), legMat);
+                cuff.position.set(side * (0.102 * legScale), 0.025, 0);
+                cuff.rotation.x = Math.PI / 2;
+                cuff.scale.y = 0.94;
+                bottomMesh.add(cuff);
+            });
 
             // Minimal studio floor disc
             mannequinGroup = new THREE.Group();
             const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
-            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.015, 48), standMat);
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.015, 48), standMat);
             base.position.set(0, 0.008, 0);
             base.receiveShadow = true;
             mannequinGroup.add(base);
@@ -1400,6 +1442,60 @@
 
             outCtx.drawImage(workCanvas, minX, minY, cropW, cropH, destX, destY, destW, destH);
 
+            // Detect whether photo is flat-lay or on-mannequin from mask spread, lower split, and luminance contrast
+            let lowerSplitCount = 0;
+            let midRowWidthSum = 0;
+            let midRowCount = 0;
+            let lumMin = 255, lumMax = 0;
+
+            for (let y = Math.floor(h * 0.58); y < Math.min(h, maxY + 1); y++) {
+                let leftHas = false, rightHas = false, gapHas = false;
+                const midX = Math.floor((minX + maxX) / 2);
+                const band = Math.max(4, Math.floor((maxX - minX) * 0.08));
+                for (let x = minX; x <= maxX; x++) {
+                    if (productMask[y * w + x] === 1) {
+                        if (x < midX - band) leftHas = true;
+                        else if (x > midX + band) rightHas = true;
+                        else gapHas = true;
+                    }
+                }
+                if (leftHas && rightHas && !gapHas) lowerSplitCount++;
+            }
+
+            for (let y = minY; y <= maxY; y++) {
+                let rowMin = w, rowMax = -1;
+                for (let x = minX; x <= maxX; x++) {
+                    if (productMask[y * w + x] === 1) {
+                        if (x < rowMin) rowMin = x;
+                        if (x > rowMax) rowMax = x;
+                    }
+                }
+                if (rowMax >= rowMin) {
+                    midRowWidthSum += (rowMax - rowMin + 1);
+                    midRowCount++;
+                }
+            }
+
+            for (const idx of bestComponent) {
+                const pIdx = idx * 4;
+                const lum = 0.299 * data[pIdx] + 0.587 * data[pIdx + 1] + 0.114 * data[pIdx + 2];
+                if (lum < lumMin) lumMin = lum;
+                if (lum > lumMax) lumMax = lum;
+            }
+
+            const bboxRatio = cropW / Math.max(1, cropH);
+            const avgRowWidth = midRowCount > 0 ? midRowWidthSum / midRowCount : cropW;
+            const flareRatio = cropW / Math.max(1, avgRowWidth);
+            const contrastRange = lumMax - lumMin;
+
+            let flatScore = 0;
+            if (bboxRatio > 0.72) flatScore += 1.5;
+            if (flareRatio > 1.28) flatScore += 1.5;
+            if (lowerSplitCount >= 12) flatScore += 1.5;
+            if (contrastRange < 115) flatScore += 1.0;
+
+            const detectedCaptureType = flatScore >= 2.2 ? 'flat_lay' : 'mannequin';
+
             const totalPixels = w * h;
             const productRatio = Math.round((bestComponent.length / totalPixels) * 1000) / 10;
             const bgRatio = Math.round(((totalPixels - bestComponent.length) / totalPixels) * 1000) / 10;
@@ -1408,7 +1504,9 @@
                 cleanCanvas: outCanvas,
                 maskCanvas: mapCanvas,
                 productRatio,
-                bgRatio
+                bgRatio,
+                detectedCaptureType,
+                flatScore: Math.round(flatScore * 10) / 10
             };
         }
 
@@ -1432,6 +1530,13 @@
 
         function renderSegmentationStats() {
             const el = document.getElementById('segStatsText');
+            const badge = document.getElementById('photoModeBadge');
+            const mode = getResolvedPhotoCaptureMode();
+            const selVal = document.getElementById('photoCaptureModeSelect') ? document.getElementById('photoCaptureModeSelect').value : 'auto';
+            if (badge) {
+                const label = mode === 'flat_lay' ? 'Trải phẳng' : 'Trên manocanh';
+                badge.textContent = selVal === 'auto' ? `Tự nhận diện: ${label}` : `Chế độ: ${label}`;
+            }
             const parts = [];
             if (frontSegInfo) {
                 parts.push(`Trước: <span class="text-emerald-700 font-semibold">${frontSegInfo.productRatio}% SP</span> / <span class="text-rose-600 font-semibold">${frontSegInfo.bgRatio}% nền</span>`);
@@ -2006,6 +2111,194 @@
         function resetAppAppearance() {
             localStorage.removeItem(APPEARANCE_KEY);
             applyAppThemePreset('light_pro');
+        }
+
+        // ==========================================
+        // 7. LỌC AI CHẤT LIỆU & CHI TIẾT LÊN 3D ĐẸP NHẤT
+        // ==========================================
+        let lastDetectedGarmentProfile = null;
+
+        function analyzeGarmentDetailsWithAI() {
+            const nameVal = (document.getElementById('productNameInput').value || '').trim();
+            const descVal = (document.getElementById('promptInput').value || '').trim();
+            const text = `${nameVal} ${descVal}`.toLowerCase();
+
+            const badge = document.getElementById('aiDetailBadge');
+            const card = document.getElementById('aiGarmentDetailsCard');
+            const chipsEl = document.getElementById('aiDetailChips');
+            const summaryEl = document.getElementById('aiDetailSummary');
+
+            let category = document.getElementById('garmentTypeSelect').value;
+            if (/(quần|jeans|denim|kaki|cargo|tây|âu|short|váy|chân váy)/i.test(text)) {
+                category = 'bottom';
+            } else if (/(áo|thun|polo|sơ mi|hoodie|sweater|khoác|jacket|blazer)/i.test(text)) {
+                category = 'top';
+            } else if (/(set|nguyên bộ|bộ đồ)/i.test(text)) {
+                category = 'full_set';
+            }
+
+            let material = category === 'top' ? 'cotton' : 'denim';
+            let finishType = 'matte_weave';
+            let roughnessTarget = 0.78;
+            let metalnessTarget = 0.04;
+            let bumpStrength = 0.008;
+
+            if (/(jeans|denim)/i.test(text)) {
+                material = 'denim';
+                finishType = 'twill_rib';
+                roughnessTarget = 0.82;
+                metalnessTarget = 0.03;
+                bumpStrength = 0.011;
+            } else if (/(kaki|cargo)/i.test(text)) {
+                material = 'cargo';
+                finishType = 'twill_rib';
+                roughnessTarget = 0.76;
+                metalnessTarget = 0.03;
+                bumpStrength = 0.009;
+            } else if (/(tây|âu|wool|len)/i.test(text)) {
+                material = 'wool';
+                finishType = 'matte_weave';
+                roughnessTarget = 0.84;
+                metalnessTarget = 0.02;
+                bumpStrength = 0.0085;
+            } else if (/(lụa|silk|satin|bóng)/i.test(text)) {
+                material = 'silk';
+                finishType = 'satin_sheen';
+                roughnessTarget = 0.24;
+                metalnessTarget = 0.12;
+                bumpStrength = 0.0035;
+            } else if (/(da|leather)/i.test(text)) {
+                material = 'leather';
+                finishType = 'leather_grain';
+                roughnessTarget = 0.38;
+                metalnessTarget = 0.15;
+                bumpStrength = 0.01;
+            } else if (/(cotton|thun|nỉ)/i.test(text)) {
+                material = 'cotton';
+                finishType = 'matte_weave';
+                roughnessTarget = 0.75;
+                metalnessTarget = 0.02;
+                bumpStrength = 0.007;
+            }
+
+            if (/(bóng|nhẹ bóng|satin)/i.test(text)) {
+                roughnessTarget = Math.min(roughnessTarget, 0.32);
+                finishType = 'satin_sheen';
+            } else if (/(lì|mờ|mịn)/i.test(text)) {
+                roughnessTarget = Math.max(roughnessTarget, 0.78);
+            }
+
+            let detectedHex = null;
+            const colorMap = [
+                { re: /(đen|black)/i, hex: '#1f2937', label: 'Đen Than' },
+                { re: /(trắng|white|kem)/i, hex: '#f8fafc', label: 'Trắng/Kem' },
+                { re: /(xanh navy|xanh than|navy)/i, hex: '#1e3a5f', label: 'Xanh Navy' },
+                { re: /(xanh|blue|jeans)/i, hex: '#5b7694', label: 'Xanh Denim' },
+                { re: /(rêu|xanh rêu|olive|cargo)/i, hex: '#4b5d47', label: 'Xanh Rêu' },
+                { re: /(be|cát|beige)/i, hex: '#cbb89d', label: 'Be Cát' },
+                { re: /(nâu|brown)/i, hex: '#6b4423', label: 'Nâu Đất' },
+                { re: /(xám|ghi|grey|gray)/i, hex: '#6b7280', label: 'Xám Ghi' }
+            ];
+            let colorLabel = 'Tự động theo ảnh';
+            for (const c of colorMap) {
+                if (c.re.test(text)) {
+                    detectedHex = c.hex;
+                    colorLabel = c.label;
+                    break;
+                }
+            }
+            if (!detectedHex && (frontTextureCanvas || backTextureCanvas)) {
+                sampleColorFromCanvas(frontTextureCanvas || backTextureCanvas);
+                detectedHex = category === 'top'
+                    ? document.getElementById('topColorPicker').value
+                    : document.getElementById('bottomColorPicker').value;
+            }
+
+            const details = [];
+            let silhouetteMode = 'straight';
+
+            if (/(ống suông|suông|straight)/i.test(text)) {
+                details.push('Ống suông đứng phom');
+                silhouetteMode = 'straight';
+            }
+            if (/(ống rộng|rộng|baggy|wide)/i.test(text)) {
+                details.push('Ống rộng rủ tự nhiên');
+                silhouetteMode = 'wide';
+            }
+            if (/(slim|ôm|body)/i.test(text)) {
+                details.push('Phom ôm gọn gàng');
+                silhouetteMode = 'slim';
+            }
+            if (/(túi hộp|cargo)/i.test(text)) {
+                details.push('Túi hộp 2 bên');
+            }
+            if (/(túi sau|túi|wash|rách|chỉ may|đường may)/i.test(text)) {
+                details.push('Đường may & túi sắc nét');
+            }
+            if (/(cổ tròn|cổ bẻ|cổ trụ|tay ngắn|tay dài|bo gấu|lai)/i.test(text)) {
+                details.push('Viền cổ / tay / gấu rõ ràng');
+            }
+            if (details.length === 0) {
+                details.push(category === 'bottom' ? 'Cạp cúc & hai ống thẳng' : 'Cổ áo, tay áo & gấu cân đối');
+            }
+
+            lastDetectedGarmentProfile = {
+                category,
+                material,
+                finishType,
+                roughnessTarget,
+                metalnessTarget,
+                bumpStrength,
+                detectedHex,
+                colorLabel,
+                details,
+                silhouetteMode
+            };
+
+            if (badge) badge.textContent = 'Đã lọc chất liệu & chi tiết';
+            if (card) card.classList.remove('hidden');
+            if (chipsEl) {
+                const tags = [
+                    category === 'top' ? 'Áo (Top)' : (category === 'bottom' ? 'Quần/Váy' : 'Nguyên bộ'),
+                    `Chất: ${material.toUpperCase()} (${finishType})`,
+                    `Màu: ${colorLabel}`,
+                    ...details
+                ];
+                chipsEl.innerHTML = tags.map(t =>
+                    `<span class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-900 text-[11px] font-medium">${t}</span>`
+                ).join('');
+            }
+            if (summaryEl) {
+                summaryEl.textContent = `Đã tinh chỉnh độ nhám (${Math.round(roughnessTarget * 100)}%), vân nổi chất liệu và các đường nét trang phục để render 3D sắc sảo hơn.`;
+            }
+
+            applyDetectedDetailsTo3D();
+        }
+
+        function applyDetectedDetailsTo3D() {
+            if (!lastDetectedGarmentProfile) return;
+            const p = lastDetectedGarmentProfile;
+
+            document.getElementById('garmentTypeSelect').value = p.category;
+            if (p.category === 'top') {
+                document.getElementById('toggleTopLayer').checked = true;
+                document.getElementById('toggleBottomLayer').checked = false;
+                document.getElementById('topMaterialSelect').value = p.material;
+                if (p.detectedHex) document.getElementById('topColorPicker').value = p.detectedHex;
+            } else if (p.category === 'bottom') {
+                document.getElementById('toggleTopLayer').checked = false;
+                document.getElementById('toggleBottomLayer').checked = true;
+                document.getElementById('bottomMaterialSelect').value = p.material;
+                if (p.detectedHex) document.getElementById('bottomColorPicker').value = p.detectedHex;
+            } else {
+                document.getElementById('toggleTopLayer').checked = true;
+                document.getElementById('toggleBottomLayer').checked = true;
+                document.getElementById('bottomMaterialSelect').value = p.material;
+                if (p.detectedHex) document.getElementById('bottomColorPicker').value = p.detectedHex;
+            }
+
+            buildSmoothGarmentModel();
+            lucide.createIcons();
         }
 
         window.onload = function() {
