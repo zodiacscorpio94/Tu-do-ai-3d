@@ -95,6 +95,9 @@
                 <i data-lucide="download" class="w-4 h-4"></i>
                 Xuất 3D
             </button>
+            <button onclick="openAppearanceModal()" title="Cài đặt giao diện App" class="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 p-2 rounded-lg transition shadow-sm flex items-center justify-center">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
         </div>
     </header>
 
@@ -289,48 +292,6 @@
                         <i data-lucide="folder-plus" class="w-4 h-4"></i>
                         Lưu Sản Phẩm Này Vào Tủ Đồ
                     </button>
-                </div>
-
-                <!-- 4. Tùy chỉnh giao diện App -->
-                <div class="border-t border-gray-100 pt-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-sm font-semibold text-gray-900">4. Giao diện App</label>
-                        <button type="button" onclick="resetAppAppearance()" class="text-[11px] font-semibold text-blue-600 hover:underline">Mặc định</button>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="applyAppThemePreset('light_pro')" id="themePresetLight" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-800 transition">
-                            Sáng Pro
-                        </button>
-                        <button type="button" onclick="applyAppThemePreset('dark_studio')" id="themePresetDark" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 bg-gray-900 text-white hover:opacity-90 transition">
-                            Tối Studio
-                        </button>
-                        <button type="button" onclick="applyAppThemePreset('warm_paper')" id="themePresetWarm" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 bg-[#f5efe6] text-gray-900 hover:opacity-90 transition">
-                            Giấy Ấm
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="flex items-center justify-between bg-gray-50 px-2.5 py-2 rounded-lg border border-gray-200">
-                            <span class="text-xs font-medium text-gray-700">Màu nhấn</span>
-                            <input type="color" id="appAccentColorPicker" value="#2563eb" onchange="updateAppAppearance()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
-                        </div>
-                        <div>
-                            <select id="appCardRadiusSelect" onchange="updateAppAppearance()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
-                                <option value="16px" selected>Bo góc chuẩn (16px)</option>
-                                <option value="24px">Bo góc mềm (24px)</option>
-                                <option value="8px">Bo góc sắc nét (8px)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-xs mb-1">
-                            <span class="text-gray-700 font-medium">Cỡ chữ giao diện</span>
-                            <span id="appFontSizeLabel" class="font-semibold text-blue-600">100%</span>
-                        </div>
-                        <input type="range" id="appFontScaleSlider" min="90" max="115" value="100" oninput="updateAppAppearance()" class="w-full accent-blue-600 cursor-pointer">
-                    </div>
                 </div>
 
             </div>
@@ -619,6 +580,65 @@
                             Tải File Về Máy
                         </button>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal: Cài Đặt Giao Diện App (Nút bánh răng góc trên phải) -->
+    <div id="appearanceModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200">
+            <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4 text-blue-600"></i>
+                    <h2 class="font-bold text-sm sm:text-base text-gray-900">Tùy Chỉnh Giao Diện App</h2>
+                </div>
+                <button onclick="closeAppearanceModal()" class="text-gray-500 hover:text-gray-900 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-gray-900 uppercase">Chủ đề giao diện</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="applyAppThemePreset('light_pro')" id="themePresetLight" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-800 transition">
+                            Sáng Pro
+                        </button>
+                        <button type="button" onclick="applyAppThemePreset('dark_studio')" id="themePresetDark" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-gray-300 bg-gray-900 text-white hover:opacity-90 transition">
+                            Tối Studio
+                        </button>
+                        <button type="button" onclick="applyAppThemePreset('warm_paper')" id="themePresetWarm" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-gray-300 bg-[#f5efe6] text-gray-900 hover:opacity-90 transition">
+                            Giấy Ấm
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-xl border border-gray-200">
+                        <span class="text-xs font-medium text-gray-700">Màu nhấn</span>
+                        <input type="color" id="appAccentColorPicker" value="#2563eb" onchange="updateAppAppearance()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
+                    </div>
+                    <div>
+                        <select id="appCardRadiusSelect" onchange="updateAppAppearance()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-xl p-2">
+                            <option value="16px" selected>Bo góc chuẩn (16px)</option>
+                            <option value="24px">Bo góc mềm (24px)</option>
+                            <option value="8px">Bo góc sắc nét (8px)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-gray-700 font-medium">Cỡ chữ giao diện</span>
+                        <span id="appFontSizeLabel" class="font-semibold text-blue-600">100%</span>
+                    </div>
+                    <input type="range" id="appFontScaleSlider" min="90" max="115" value="100" oninput="updateAppAppearance()" class="w-full accent-blue-600 cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                    <button type="button" onclick="resetAppAppearance()" class="text-xs font-semibold text-gray-600 hover:text-gray-900">Khôi phục mặc định</button>
+                    <button type="button" onclick="closeAppearanceModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold">Xong</button>
                 </div>
             </div>
         </div>
@@ -972,96 +992,155 @@
             const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
             const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            // --- UPPER GARMENT (SHIRT / TOP) ---
+            // Smooth tapered limb/torso helper using LatheGeometry with natural profile curve
+            function createLatheGarmentTube(profilePoints, zDepthScale = 0.72, radialSegs = 64, foldAmp = 0.003) {
+                const pts = profilePoints.map(([r, y]) => new THREE.Vector2(Math.max(0.008, r), y));
+                const geo = new THREE.LatheGeometry(pts, radialSegs);
+                const pos = geo.attributes.position;
+                const v = new THREE.Vector3();
+
+                for (let i = 0; i < pos.count; i++) {
+                    v.fromBufferAttribute(pos, i);
+                    const angle = Math.atan2(v.z, v.x);
+                    v.z *= zDepthScale;
+                    const softFold = Math.cos(angle * 4) * foldAmp;
+                    v.x += Math.cos(angle) * softFold;
+                    v.z += Math.sin(angle) * softFold;
+                    pos.setXYZ(i, v.x, v.y, v.z);
+                }
+                geo.computeVertexNormals();
+                return geo;
+            }
+
+            // --- UPPER GARMENT (TOP / SHIRT) ---
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
+
             const topFrontMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(topFrontSrc, topColor),
-                roughness: topMatType === 'silk' ? 0.25 : 0.78,
+                roughness: topMatType === 'silk' ? 0.25 : 0.76,
                 metalness: 0.04,
                 bumpMap: bumpTexTop,
-                bumpScale: 0.01 * drapeVal + 0.002
+                bumpScale: 0.008 * drapeVal + 0.0015
             });
             const topBackMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(topBackSrc, topColor),
-                roughness: topMatType === 'silk' ? 0.25 : 0.78,
+                roughness: topMatType === 'silk' ? 0.25 : 0.76,
                 metalness: 0.04,
                 bumpMap: bumpTexTop,
-                bumpScale: 0.01 * drapeVal + 0.002
+                bumpScale: 0.008 * drapeVal + 0.0015
             });
 
-            const torso = new THREE.Mesh(createOrganicPart(0.24, 0.22, 0.56, 64, 40, 0.005 * drapeVal, 0.62), topFrontMat);
-            torso.position.set(0, 1.32, 0);
-            torso.castShadow = true;
-            torso.receiveShadow = true;
-            topMesh.add(torso);
+            // Natural chest -> waist -> hem contour
+            const torsoProfile = [
+                [0.195, -0.26],
+                [0.205, -0.13],
+                [0.182, 0.00],
+                [0.215, 0.16],
+                [0.228, 0.25],
+                [0.115, 0.28]
+            ];
+            const torsoMesh = new THREE.Mesh(createLatheGarmentTube(torsoProfile, 0.68, 64, 0.003 * drapeVal), topFrontMat);
+            torsoMesh.position.set(0, 1.32, 0);
+            torsoMesh.castShadow = true;
+            torsoMesh.receiveShadow = true;
+            topMesh.add(torsoMesh);
 
-            const topFrontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.50, 16, 20), topFrontMat);
-            topFrontPanel.position.set(0, 1.32, 0.152);
-            topMesh.add(topFrontPanel);
+            // Subtle front/back artwork placement curved slightly with torso
+            if (topFrontSrc) {
+                const fArt = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.36, 12, 16), topFrontMat);
+                fArt.position.set(0, 1.33, 0.156);
+                topMesh.add(fArt);
+            }
+            if (topBackSrc) {
+                const bArt = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.36, 12, 16), topBackMat);
+                bArt.position.set(0, 1.33, -0.156);
+                bArt.rotation.y = Math.PI;
+                topMesh.add(bArt);
+            }
 
-            const topBackPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.50, 16, 20), topBackMat);
-            topBackPanel.position.set(0, 1.32, -0.152);
-            topBackPanel.rotation.y = Math.PI;
-            topMesh.add(topBackPanel);
-
+            // Natural angled sleeves
             [-1, 1].forEach(side => {
-                const sleeve = new THREE.Mesh(createOrganicPart(0.085, 0.072, 0.26, 36, 20, 0.004 * drapeVal, 0.85), topFrontMat);
-                sleeve.position.set(side * 0.275, 1.44, 0);
-                sleeve.rotation.z = side * 0.36;
+                const sleeveProfile = [
+                    [0.062, -0.12],
+                    [0.068, -0.04],
+                    [0.078, 0.06],
+                    [0.085, 0.12]
+                ];
+                const sleeve = new THREE.Mesh(createLatheGarmentTube(sleeveProfile, 0.92, 36, 0.0025 * drapeVal), topFrontMat);
+                sleeve.position.set(side * 0.255, 1.45, 0);
+                sleeve.rotation.z = side * 0.32;
                 sleeve.castShadow = true;
                 topMesh.add(sleeve);
             });
 
-            // --- LOWER GARMENT (PANTS / SKIRT / BOTTOM) ---
+            // --- LOWER GARMENT (PANTS / TROUSERS) ---
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
+
             const bottomFrontMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(bottomFrontSrc, bottomColor),
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
+                roughness: bottomMatType === 'silk' ? 0.28 : 0.82,
                 metalness: 0.03,
                 bumpMap: bumpTexBottom,
-                bumpScale: 0.012 * drapeVal + 0.003
+                bumpScale: 0.009 * drapeVal + 0.002
             });
             const bottomBackMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(bottomBackSrc, bottomColor),
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
+                roughness: bottomMatType === 'silk' ? 0.28 : 0.82,
                 metalness: 0.03,
                 bumpMap: bumpTexBottom,
-                bumpScale: 0.012 * drapeVal + 0.003
+                bumpScale: 0.009 * drapeVal + 0.002
             });
 
-            // Waistband & Hip block (clean, proportionate)
-            const hipBlock = new THREE.Mesh(createOrganicPart(0.225, 0.245, 0.22, 64, 24, 0.004 * drapeVal, 0.68), bottomFrontMat);
-            hipBlock.position.set(0, 0.96, 0);
-            hipBlock.castShadow = true;
-            hipBlock.receiveShadow = true;
-            bottomMesh.add(hipBlock);
+            // Natural hip & seat contour (y = 0.84 to 1.06)
+            const hipProfile = [
+                [0.195, -0.11],
+                [0.228, -0.02],
+                [0.215, 0.05],
+                [0.188, 0.11]
+            ];
+            const hipMesh = new THREE.Mesh(createLatheGarmentTube(hipProfile, 0.72, 64, 0.0025 * drapeVal), bottomFrontMat);
+            hipMesh.position.set(0, 0.95, 0);
+            hipMesh.castShadow = true;
+            hipMesh.receiveShadow = true;
+            bottomMesh.add(hipMesh);
 
-            // Two distinct pant legs standing cleanly on the ground (y = 0 to 0.88)
+            // Two natural tapered trouser legs from crotch/hip down to ankle (y = 0.02 to 0.88)
+            const legProfile = [
+                [0.088, -0.43], // ankle cuff
+                [0.092, -0.22], // lower calf
+                [0.104, 0.00],  // knee
+                [0.118, 0.24],  // mid-thigh
+                [0.124, 0.43]   // upper thigh
+            ];
             [-1, 1].forEach(side => {
-                const leg = new THREE.Mesh(createLegTubeGeometry(0.115, 0.105, 0.88, 0.005 * drapeVal), bottomFrontMat);
-                leg.position.set(side * 0.118, 0.44, 0);
+                const legGeo = createLatheGarmentTube(legProfile, 0.94, 48, 0.003 * drapeVal);
+                const leg = new THREE.Mesh(legGeo, bottomFrontMat);
+                leg.position.set(side * 0.105, 0.45, 0);
                 leg.castShadow = true;
                 leg.receiveShadow = true;
                 bottomMesh.add(leg);
             });
 
-            // Subtle front/back texture decals without protruding flat rectangles
-            const frontDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.78, 16, 24), bottomFrontMat);
-            frontDecal.position.set(0, 0.52, 0.108);
-            bottomMesh.add(frontDecal);
+            // Front & back fabric texture detail mapped seamlessly onto leg/hip region
+            if (bottomFrontSrc) {
+                const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.62, 12, 20), bottomFrontMat);
+                frontPanel.position.set(0, 0.56, 0.122);
+                bottomMesh.add(frontPanel);
+            }
+            if (bottomBackSrc) {
+                const backPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.62, 12, 20), bottomBackMat);
+                backPanel.position.set(0, 0.56, -0.122);
+                backPanel.rotation.y = Math.PI;
+                bottomMesh.add(backPanel);
+            }
 
-            const backDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.78, 16, 24), bottomBackMat);
-            backDecal.position.set(0, 0.52, -0.108);
-            backDecal.rotation.y = Math.PI;
-            bottomMesh.add(backDecal);
-
-            // Clean pedestal base under feet
+            // Minimal studio floor disc
             mannequinGroup = new THREE.Group();
-            const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 });
-            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.02, 48), standMat);
-            base.position.set(0, 0.01, 0);
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.015, 48), standMat);
+            base.position.set(0, 0.008, 0);
             base.receiveShadow = true;
             mannequinGroup.add(base);
 
@@ -1913,6 +1992,15 @@
                 document.getElementById('appFontScaleSlider').value = saved.fontScale;
             }
             updateAppAppearance(saved.mode || 'light_pro');
+        }
+
+        function openAppearanceModal() {
+            document.getElementById('appearanceModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAppearanceModal() {
+            document.getElementById('appearanceModal').classList.add('hidden');
         }
 
         function resetAppAppearance() {
