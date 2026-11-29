@@ -1031,7 +1031,7 @@
             return out;
         }
 
-        function buildVisionMappedGarmentTexture(frontSeg, backSeg, fallbackFrontDrawable, fallbackBackDrawable, fallbackHex, regionOpts) {
+        function buildNaturalFrontBackTexture(frontSeg, backSeg, fallbackFrontDrawable, fallbackBackDrawable, fallbackHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 1024;
             canvas.height = 512;
@@ -1044,44 +1044,63 @@
             const rawF = (frontSeg && frontSeg.tightProductCanvas) ? frontSeg.tightProductCanvas : (fallbackFrontDrawable || fallbackBackDrawable);
             const rawB = (backSeg && backSeg.tightProductCanvas) ? backSeg.tightProductCanvas : (fallbackBackDrawable || fallbackFrontDrawable);
 
-            let fSrc = rawF ? fillTransparentWithFabricColor(rawF, baseHex) : null;
-            let bSrc = rawB ? fillTransparentWithFabricColor(rawB, baseHex) : null;
+            const fSrc = rawF ? fillTransparentWithFabricColor(rawF, baseHex) : null;
+            const bSrc = rawB ? fillTransparentWithFabricColor(rawB, baseHex) : null;
 
-            if (regionOpts) {
-                if (fSrc && regionOpts.front) {
-                    const [fx, fy, fw, fh] = regionOpts.front;
-                    fSrc = cropCanvasRegion(fSrc, fx, fy, fw, fh);
-                }
-                if (bSrc && regionOpts.back) {
-                    const [bx, by, bw, bh] = regionOpts.back;
-                    bSrc = cropCanvasRegion(bSrc, bx, by, bw, bh);
-                }
-            }
-
-            // CylinderGeometry UV layout (outward normals):
-            //   theta = 0      (front center) -> u = 0.0 and u = 1.0
-            //   theta = PI/2   (right side)   -> u = 0.25
-            //   theta = PI     (back center)  -> u = 0.50
-            //   theta = 3*PI/2 (left side)    -> u = 0.75
+            // Left half (0..512): Front image (Mặt Trước)
             if (fSrc) {
-                const fw = fSrc.width || 512;
-                const fh = fSrc.height || 512;
-                ctx.drawImage(fSrc, 0, 0, fw * 0.5, fh, 768, 0, 256, 512);
-                ctx.drawImage(fSrc, fw * 0.5, 0, fw * 0.5, fh, 0, 0, 256, 512);
+                ctx.drawImage(fSrc, 0, 0, fSrc.width || 512, fSrc.height || 512, 0, 0, 512, 512);
+            }
+            // Right half (512..1024): Back image (Mặt Sau)
+            if (bSrc) {
+                ctx.drawImage(bSrc, 0, 0, bSrc.width || 512, bSrc.height || 512, 512, 0, 512, 512);
             }
 
-            if (bSrc) {
-                const bw = bSrc.width || 512;
-                const bh = bSrc.height || 512;
-                ctx.drawImage(bSrc, 0, 0, bw, bh, 256, 0, 512, 512);
-            }
+            // Softly blend the boundary between Front (u=0.5) and Back (u=0.5) so side transitions look natural
+            const seamGrad = ctx.createLinearGradient(492, 0, 532, 0);
+            seamGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+            seamGrad.addColorStop(0.5, baseHex + '66');
+            seamGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+            ctx.fillStyle = seamGrad;
+            ctx.fillRect(492, 0, 40, 512);
 
             const texture = new THREE.CanvasTexture(canvas);
-            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapS = THREE.ClampToEdgeWrapping;
             texture.wrapT = THREE.ClampToEdgeWrapping;
             texture.anisotropy = 8;
             texture.needsUpdate = true;
             return texture;
+        }
+
+        function applyNaturalFrontBackUVs(geometry, minY, maxY, centerX = 0, halfSpanX = 0.25) {
+            const pos = geometry.attributes.position;
+            const norm = geometry.attributes.normal;
+            const uvAttr = geometry.attributes.uv;
+            const spanY = Math.max(0.001, maxY - minY);
+            const spanX = Math.max(0.001, halfSpanX * 2);
+
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const z = pos.getZ(i);
+                const nz = norm ? norm.getZ(i) : z;
+
+                // Horizontal normalized position across garment width (0 = left edge, 1 = right edge)
+                let uLocal = (x - (centerX - halfSpanX)) / spanX;
+                uLocal = Math.max(0.02, Math.min(0.98, uLocal));
+
+                // Front (+Z) maps into u in [0.01, 0.49]; Back (-Z) maps into u in [0.51, 0.99]
+                const isFront = nz >= -0.02;
+                const uFinal = isFront
+                    ? (0.01 + uLocal * 0.48)
+                    : (0.51 + (1.0 - uLocal) * 0.48);
+
+                const vFinal = Math.max(0.01, Math.min(0.99, (y - minY) / spanY));
+                if (uvAttr) {
+                    uvAttr.setXY(i, uFinal, vFinal);
+                }
+            }
+            if (uvAttr) uvAttr.needsUpdate = true;
         }
 
         function createPantsDetailSubmeshes(pantsMat, trimMat, opts) {
@@ -1205,7 +1224,7 @@
             const topBump = (currentCat === 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.004 * drapeVal + 0.0015);
 
             const topMat = new THREE.MeshStandardMaterial({
-                map: buildVisionMappedGarmentTexture(topSegF, topSegB, topFrontSrc, topBackSrc, topColor, null),
+                map: buildNaturalFrontBackTexture(topSegF, topSegB, topFrontSrc, topBackSrc, topColor),
                 roughness: topRough,
                 metalness: topMetal,
                 bumpMap: bumpTexTop,
@@ -1262,6 +1281,7 @@
                 tPos.setXYZ(i, tv.x, tv.y, tv.z);
             }
             torsoGeo.computeVertexNormals();
+            applyNaturalFrontBackUVs(torsoGeo, torsoY - torsoH / 2, torsoY + torsoH / 2, 0, chestR * 1.05);
             const torsoMesh = new THREE.Mesh(torsoGeo, topMat);
             torsoMesh.castShadow = true;
             torsoMesh.receiveShadow = true;
@@ -1314,7 +1334,7 @@
             const botBump = (currentCat !== 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.005 * drapeVal + 0.0015);
 
             // Use full clean front/back garment textures without harsh rectangular crops
-            const unifiedBottomTex = buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, null);
+            const unifiedBottomTex = buildNaturalFrontBackTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor);
 
             const bottomGarmentMat = new THREE.MeshStandardMaterial({
                 map: unifiedBottomTex,
@@ -1355,6 +1375,7 @@
                     skPos.setXYZ(i, skV.x, skV.y, skV.z);
                 }
                 skirtGeo.computeVertexNormals();
+                applyNaturalFrontBackUVs(skirtGeo, groundBaseY, groundBaseY + skirtH, 0, 0.30);
                 const skirtMesh = new THREE.Mesh(skirtGeo, bottomGarmentMat);
                 skirtMesh.castShadow = true;
                 skirtMesh.receiveShadow = true;
@@ -1364,7 +1385,7 @@
                 const isShorts = bottomSubtype === 'shorts';
                 let subLegMult = 1.0;
                 let hemFlareMult = 1.0;
-                let totalH = isShorts ? 0.48 : 1.02;
+                const totalH = isShorts ? 0.50 : 1.04;
 
                 if (bottomSubtype === 'wide_pants') {
                     subLegMult = 1.15;
@@ -1379,73 +1400,96 @@
 
                 const waistHalfW = dp ? dp.waistHalfW : (0.186 * (0.95 + 0.05 * subLegMult));
                 const hipDepthZ = waistHalfW * (dp ? dp.depthScaleZ : 0.58);
-                const crotchRatio = isShorts ? 0.52 : (dp ? dp.crotchRatio : 0.40);
-                const crotchY = groundBaseY + totalH * (1.0 - crotchRatio);
-                const hipH = (groundBaseY + totalH) - crotchY;
+                const crotchRatio = isShorts ? 0.50 : (dp ? dp.crotchRatio : 0.40);
+                const crotchT = 1.0 - crotchRatio; // normalized height (0 = hem, 1 = waist) where legs split
 
-                // Upper hip/waist section (tapers smoothly down to crotchY without overlapping box artifacts)
-                const hipGeo = new THREE.CylinderGeometry(1, 1, hipH, 96, 36, true);
-                const hPos = hipGeo.attributes.position;
-                const hv = new THREE.Vector3();
-                for (let i = 0; i < hPos.count; i++) {
-                    hv.fromBufferAttribute(hPos, i);
-                    const t = (hv.y + hipH / 2) / hipH; // 0 = crotch, 1 = waist
-                    const rOrig = Math.hypot(hv.x, hv.z);
-                    const nx = rOrig > 1e-6 ? hv.x / rOrig : 0;
-                    const nz = rOrig > 1e-6 ? hv.z / rOrig : 0;
-
-                    // Gentle hip curve widest at upper-mid hip (t ~ 0.65), slightly tucked at waist (t = 1)
-                    const hipCurve = 0.96 + 0.07 * Math.sin(t * Math.PI * 0.85);
-                    hv.x = nx * waistHalfW * hipCurve;
-                    hv.z = nz * hipDepthZ * hipCurve;
-                    hv.y = crotchY + hipH / 2 + hv.y;
-                    hPos.setXYZ(i, hv.x, hv.y, hv.z);
-                }
-                hipGeo.computeVertexNormals();
-                const hipMesh = new THREE.Mesh(hipGeo, bottomGarmentMat);
-                hipMesh.castShadow = true;
-                hipMesh.receiveShadow = true;
-                bottomMesh.add(hipMesh);
-                bottomMesh.add(new THREE.Mesh(hipGeo, innerLiningMat));
-
-                // Left & Right Pant Legs meeting cleanly at crotchY
-                const legH = crotchY - groundBaseY;
-                const legOffset = dp ? dp.legOffset : (bottomSubtype === 'wide_pants' ? 0.112 : (bottomSubtype === 'slim_pants' ? 0.088 : 0.098));
-                const thighR = dp ? dp.thighR : (0.090 * subLegMult);
+                const legOffset = dp ? dp.legOffset : (bottomSubtype === 'wide_pants' ? 0.105 : (bottomSubtype === 'slim_pants' ? 0.084 : 0.092));
+                const thighR = dp ? dp.thighR : (0.092 * subLegMult);
                 const kneeR = dp ? dp.kneeR : (thighR * 0.93);
-                const hemR = dp ? dp.hemR : (0.082 * hemFlareMult * subLegMult);
+                const hemR = dp ? dp.hemR : (0.084 * hemFlareMult * subLegMult);
 
+                // Build left and right leg tubes with unified full-height UV mapping (v = 0 at hem, v = 1 at waist)
+                // so the front/back garment texture maps seamlessly from waist down to hem without mid-leg cuts.
                 [-1, 1].forEach(side => {
-                    const legGeo = new THREE.CylinderGeometry(1, 1, legH, 72, 64, true);
-                    const lPos = legGeo.attributes.position;
-                    const lv = new THREE.Vector3();
+                    const radialSegs = 64;
+                    const heightSegs = 80;
+                    const positions = [];
+                    const uvs = [];
+                    const indices = [];
 
-                    for (let i = 0; i < lPos.count; i++) {
-                        lv.fromBufferAttribute(lPos, i);
-                        const t = (lv.y + legH / 2) / legH; // 0 = bottom hem, 1 = crotch/thigh
-                        const rOrig = Math.hypot(lv.x, lv.z);
-                        const nx = rOrig > 1e-6 ? lv.x / rOrig : 0;
-                        const nz = rOrig > 1e-6 ? lv.z / rOrig : 0;
-                        const theta = Math.atan2(nx, nz);
+                    for (let iy = 0; iy <= heightSegs; iy++) {
+                        const vNorm = iy / heightSegs; // 0 = hem, 1 = waist
+                        const y = groundBaseY + vNorm * totalH;
 
-                        let curRx;
-                        if (t < 0.5) {
-                            const u = t / 0.5;
-                            curRx = hemR * (1 - u) + kneeR * u;
+                        // Leg radius profile along height
+                        let legRx;
+                        if (vNorm < crotchT * 0.55) {
+                            const u = vNorm / Math.max(0.01, crotchT * 0.55);
+                            legRx = hemR * (1 - u) + kneeR * u;
+                        } else if (vNorm <= crotchT) {
+                            const u = (vNorm - crotchT * 0.55) / Math.max(0.01, crotchT * 0.45);
+                            legRx = kneeR * (1 - u) + thighR * u;
                         } else {
-                            const u = (t - 0.5) / 0.5;
-                            curRx = kneeR * (1 - u) + thighR * u;
+                            // Above crotch: smoothly merge into hip/waist envelope
+                            const uHip = Math.min(1.0, (vNorm - crotchT) / Math.max(0.01, 1.0 - crotchT));
+                            legRx = thighR * (1 - uHip * 0.25);
                         }
-                        const curRz = curRx * 0.78;
-                        const crease = Math.cos(theta * 4) * (0.0012 * drapeVal) * Math.sin(t * Math.PI);
+                        const legRz = legRx * 0.78;
 
-                        lv.x = side * legOffset + nx * (curRx + crease);
-                        lv.z = nz * (curRz + crease * 0.7);
-                        lv.y = groundBaseY + legH / 2 + lv.y;
-                        lPos.setXYZ(i, lv.x, lv.y, lv.z);
+                        // Natural relaxed stance + smooth upper merge into hip/waist
+                        const mergeBlend = vNorm <= crotchT
+                            ? 0
+                            : Math.pow((vNorm - crotchT) / Math.max(0.01, 1.0 - crotchT), 0.72);
+                        const naturalStanceX = side * ((1.0 - vNorm) * 0.016);
+                        const cx = side * legOffset * (1 - mergeBlend * 0.68) + naturalStanceX * (1 - mergeBlend);
+                        const cz = 0;
+
+                        for (let ix = 0; ix <= radialSegs; ix++) {
+                            const uFrac = ix / radialSegs; // 0..1 around cylinder
+                            // Align theta so u=0/1 is front (+Z), u=0.5 is back (-Z)
+                            const theta = uFrac * Math.PI * 2;
+                            const sinT = Math.sin(theta);
+                            const cosT = Math.cos(theta);
+
+                            let px = cx + sinT * legRx;
+                            let pz = cz + cosT * legRz;
+
+                            // Above crotch, gently blend outer/inner profile toward waist/hip width
+                            if (mergeBlend > 0) {
+                                const targetHipX = sinT * waistHalfW * (0.96 + 0.06 * Math.sin(vNorm * Math.PI * 0.85));
+                                const targetHipZ = cosT * hipDepthZ * (0.96 + 0.06 * Math.sin(vNorm * Math.PI * 0.85));
+                                px = px * (1 - mergeBlend) + targetHipX * mergeBlend;
+                                pz = pz * (1 - mergeBlend) + targetHipZ * mergeBlend;
+                            }
+
+                            const crease = Math.cos(theta * 4) * (0.001 * drapeVal) * Math.sin(vNorm * Math.PI);
+                            px += sinT * crease;
+                            pz += cosT * crease * 0.7;
+
+                            positions.push(px, y, pz);
+                            uvs.push(uFrac, vNorm);
+                        }
                     }
 
+                    const stride = radialSegs + 1;
+                    for (let iy = 0; iy < heightSegs; iy++) {
+                        for (let ix = 0; ix < radialSegs; ix++) {
+                            const a = iy * stride + ix;
+                            const b = (iy + 1) * stride + ix;
+                            const c = (iy + 1) * stride + (ix + 1);
+                            const d = iy * stride + (ix + 1);
+                            indices.push(a, d, b);
+                            indices.push(b, d, c);
+                        }
+                    }
+
+                    const legGeo = new THREE.BufferGeometry();
+                    legGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    legGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                    legGeo.setIndex(indices);
                     legGeo.computeVertexNormals();
+                    applyNaturalFrontBackUVs(legGeo, groundBaseY, groundBaseY + totalH, 0, waistHalfW * 1.06);
+
                     const legMesh = new THREE.Mesh(legGeo, bottomGarmentMat);
                     legMesh.castShadow = true;
                     legMesh.receiveShadow = true;
@@ -1453,12 +1497,43 @@
                     bottomMesh.add(new THREE.Mesh(legGeo, innerLiningMat));
                 });
 
-                // Clean Waistband & Button Trim without boxy overlay bars
-                const anat = (prof && prof.pantsAnatomy) ? prof.pantsAnatomy : {};
-                const waistBandH = anat.waistBandHeight || 0.042;
+                // Upper hip/waist yoke bridge so the upper hip & waist look full and continuous
                 const topY = groundBaseY + totalH;
-                const wbRx = waistHalfW * 0.975;
-                const wbRz = hipDepthZ * 0.975;
+                const yokeH = totalH * (1.0 - crotchT) * 0.88;
+                const yokeCenterY = topY - yokeH * 0.5;
+                const yokeGeo = new THREE.CylinderGeometry(1, 1, yokeH, 72, 24, true);
+                const yPos = yokeGeo.attributes.position;
+                const yUv = yokeGeo.attributes.uv;
+                const yv = new THREE.Vector3();
+                for (let i = 0; i < yPos.count; i++) {
+                    yv.fromBufferAttribute(yPos, i);
+                    const localT = (yv.y + yokeH / 2) / yokeH; // 0 = bottom of yoke, 1 = top of yoke
+                    const globalV = (yokeCenterY + yv.y - groundBaseY) / totalH;
+                    const rOrig = Math.hypot(yv.x, yv.z);
+                    const nx = rOrig > 1e-6 ? yv.x / rOrig : 0;
+                    const nz = rOrig > 1e-6 ? yv.z / rOrig : 0;
+
+                    const hipCurve = (0.94 + 0.07 * Math.sin(globalV * Math.PI * 0.85)) * (0.86 + 0.14 * localT);
+                    yv.x = nx * waistHalfW * hipCurve;
+                    yv.z = nz * hipDepthZ * hipCurve;
+                    yv.y += yokeCenterY;
+                    yPos.setXYZ(i, yv.x, yv.y, yv.z);
+                    if (yUv) {
+                        yUv.setXY(i, yUv.getX(i), Math.max(0, Math.min(1, globalV)));
+                    }
+                }
+                yokeGeo.computeVertexNormals();
+                applyNaturalFrontBackUVs(yokeGeo, groundBaseY, topY, 0, waistHalfW * 1.06);
+                const yokeMesh = new THREE.Mesh(yokeGeo, bottomGarmentMat);
+                yokeMesh.castShadow = true;
+                yokeMesh.receiveShadow = true;
+                bottomMesh.add(yokeMesh);
+
+                // Clean Waistband & Button Trim
+                const anat = (prof && prof.pantsAnatomy) ? prof.pantsAnatomy : {};
+                const waistBandH = anat.waistBandHeight || 0.038;
+                const wbRx = waistHalfW * 0.96;
+                const wbRz = hipDepthZ * 0.96;
                 const waistBand = new THREE.Mesh(
                     new THREE.CylinderGeometry(wbRx, wbRx * 1.005, waistBandH, 64, 1, true),
                     bottomGarmentMat
