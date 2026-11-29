@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tủ Đồ &amp; AI Phối Đồ — AI Quét &amp; Khớp Tỉ Lệ Ảnh Sản Phẩm</title>
+  <title>Tủ Đồ &amp; AI Phối Đồ — Quét Trước/Sau, Dựng 3D &amp; Lưu Tủ Đồ</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -66,6 +66,9 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn:hover { background: var(--surface); }
@@ -77,6 +80,12 @@
     }
 
     .btn-primary:hover { opacity: 0.94; }
+
+    .btn-ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
 
     .icon-btn {
       width: 36px;
@@ -93,12 +102,63 @@
     }
 
     .container {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .drawer {
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    .drawer.open { display: block; }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 580px) {
+      .upload-grid { grid-template-columns: 1fr; }
+    }
+
+    .upload-box {
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upload-thumb {
+      width: 100%;
+      height: 120px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .upload-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
     }
 
     .stage-card {
@@ -119,11 +179,12 @@
 
     .seg-group {
       display: inline-flex;
-      gap: 6px;
+      gap: 4px;
       background: var(--bg);
       padding: 4px;
       border-radius: 12px;
       border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
     .seg-btn {
@@ -144,22 +205,26 @@
 
     .viewport {
       position: relative;
-      height: 340px;
+      height: 360px;
       border-radius: 14px;
       border: 1px solid var(--border);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: grab;
+      user-select: none;
     }
 
-    .viewport.bg-light { background: linear-gradient(180deg, #f5f7fa 0%, #e7ebf0 100%); }
-    .viewport.bg-dark { background: linear-gradient(180deg, #1b1e24 0%, #111318 100%); }
-    .viewport.bg-beige { background: linear-gradient(180deg, #f5efe6 0%, #e6dccb 100%); }
+    .viewport:active { cursor: grabbing; }
 
-    canvas#previewCanvas {
-      max-width: 100%;
-      max-height: 100%;
+    .viewport.bg-light { background: linear-gradient(180deg, #f6f8fa 0%, #e6ebf0 100%); }
+    .viewport.bg-dark { background: linear-gradient(180deg, #1d2026 0%, #101216 100%); }
+    .viewport.bg-beige { background: linear-gradient(180deg, #f6efe4 0%, #e5dac8 100%); }
+
+    canvas#stage3DCanvas {
+      width: 100%;
+      height: 100%;
       display: block;
     }
 
@@ -168,6 +233,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       font-size: 12px;
       color: var(--text);
@@ -192,7 +258,7 @@
       gap: 10px;
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 580px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
 
@@ -217,7 +283,7 @@
     }
 
     textarea {
-      min-height: 62px;
+      min-height: 58px;
       resize: vertical;
     }
 
@@ -250,35 +316,62 @@
       border-color: #ffe0a3;
     }
 
-    .audit-list {
-      margin: 10px 0 0;
-      padding-left: 18px;
-      font-size: 13px;
-      color: var(--text);
+    .wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
     }
 
-    .audit-list li { margin-bottom: 6px; }
-
-    .drawer {
-      display: none;
+    .wardrobe-card {
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 10px;
       background: var(--surface);
-      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .drawer.open { display: block; }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      background: var(--surface-2);
-      padding: 8px 10px;
+    .wardrobe-card img {
+      width: 100%;
+      height: 130px;
+      object-fit: contain;
       border-radius: 10px;
-      overflow-x: auto;
-      white-space: pre-wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .wardrobe-title {
+      font-size: 13px;
+      font-weight: 700;
       color: var(--text);
+      margin: 0;
+    }
+
+    .wardrobe-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .btn-sm {
+      padding: 6px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .audit-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
     }
   </style>
 </head>
@@ -286,30 +379,52 @@
   <header class="topbar">
     <div class="brand">Tủ Đồ &amp; AI Phối Đồ</div>
     <div class="topbar-actions">
-      <label class="btn" for="fileInput" style="margin:0;">Tải ảnh lên</label>
-      <input id="fileInput" type="file" accept="image/*" hidden />
-      <button id="rescanBtn" class="btn btn-primary" type="button">AI Quét Khớp Ảnh</button>
+      <button id="scanRebuildBtn" class="btn btn-primary" type="button">AI Quét &amp; Dựng 3D</button>
+      <button id="saveWardrobeBtn" class="btn btn-ok" type="button">Lưu vào tủ đồ</button>
       <button id="settingsBtn" class="icon-btn" type="button" title="Cài đặt" aria-label="Cài đặt">⚙</button>
     </div>
   </header>
 
   <main class="container">
-    <section id="settingsDrawer" class="drawer" aria-label="Cài đặt AI quét & khớp tỉ lệ">
-      <strong>Cài đặt AI quét &amp; khớp tỉ lệ theo ảnh gốc</strong>
+    <section id="settingsDrawer" class="drawer" aria-label="Cài đặt dựng khối 3D">
+      <strong>Cài đặt AI quét trước/sau &amp; dựng khối 3D</strong>
       <div class="grid-2" style="margin-top:8px;">
         <div>
-          <label for="fidelityModeSelect">Mức độ bám theo ảnh sản phẩm</label>
-          <select id="fidelityModeSelect">
-            <option value="faithful" selected>Bám sát ảnh gốc nhất (khuyến nghị)</option>
-            <option value="balanced">Cân bằng ảnh gốc &amp; dáng chuẩn</option>
+          <label for="depthVolumeSelect">Độ phồng khối 3D (cạp / hông / ống)</label>
+          <select id="depthVolumeSelect">
+            <option value="natural" selected>Tự nhiên bám ảnh (khuyến nghị)</option>
+            <option value="structured">Đứng phom / rủ rõ hơn</option>
           </select>
         </div>
         <div>
-          <label for="toggleGuidesChk">Hiển thị đường quét AI</label>
-          <select id="toggleGuidesChk">
-            <option value="on" selected>Bật vạch đo cạp / hông / ống</option>
-            <option value="off">Ẩn vạch đo</option>
+          <label for="guidesSelect">Vạch đo tỉ lệ khi xem</label>
+          <select id="guidesSelect">
+            <option value="off" selected>Ẩn vạch đo (xem 3D sạch)</option>
+            <option value="on">Hiển thị vạch đo cạp / hông / ống</option>
           </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>1. Tải Ảnh Mặt Trước &amp; Mặt Sau Sản Phẩm</h2>
+      <div class="upload-grid">
+        <div class="upload-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">Mặt trước</strong>
+            <label class="btn" for="frontInput" style="padding:5px 10px; font-size:12px; margin:0;">Chọn ảnh trước</label>
+            <input id="frontInput" type="file" accept="image/*" hidden />
+          </div>
+          <div id="frontThumb" class="upload-thumb">Chưa có ảnh mặt trước</div>
+        </div>
+
+        <div class="upload-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">Mặt sau</strong>
+            <label class="btn" for="backInput" style="padding:5px 10px; font-size:12px; margin:0;">Chọn ảnh sau</label>
+            <input id="backInput" type="file" accept="image/*" hidden />
+          </div>
+          <div id="backThumb" class="upload-thumb">Chưa có ảnh mặt sau (tùy chọn — AI tự đối xứng nếu thiếu)</div>
         </div>
       </div>
     </section>
@@ -317,127 +432,125 @@
     <section class="stage-card">
       <div class="stage-controls">
         <div class="seg-group">
-          <button id="sideFrontBtn" class="seg-btn active" type="button">Trước</button>
-          <button id="sideBackBtn" class="seg-btn" type="button">Sau</button>
-          <button id="rotateBtn" class="seg-btn" type="button">↻ Xoay nhẹ</button>
+          <button id="viewFrontBtn" class="seg-btn active" type="button">Mặt trước</button>
+          <button id="viewBackBtn" class="seg-btn" type="button">Mặt sau</button>
+          <button id="turnLeftBtn" class="seg-btn" type="button">↺ Xoay trái</button>
+          <button id="turnRightBtn" class="seg-btn" type="button">↻ Xoay phải</button>
+          <button id="autoSpinBtn" class="seg-btn" type="button">Tự xoay 3D</button>
         </div>
-        <span id="statusPill" class="badge">Chưa tải ảnh</span>
+        <span id="statusBadge" class="badge">Chờ tải ảnh</span>
       </div>
 
       <div id="viewport" class="viewport bg-light">
-        <canvas id="previewCanvas" width="440" height="320"></canvas>
+        <canvas id="stage3DCanvas" width="700" height="360"></canvas>
       </div>
 
       <div class="bg-bar">
-        <span>NỀN:</span>
-        <button class="seg-btn active" data-bg="bg-light" type="button">Sáng</button>
-        <button class="seg-btn" data-bg="bg-dark" type="button">Tối</button>
-        <button class="seg-btn" data-bg="bg-beige" type="button">Be</button>
+        <div class="seg-group">
+          <button class="seg-btn active" data-bg="bg-light" type="button">Nền sáng</button>
+          <button class="seg-btn" data-bg="bg-dark" type="button">Nền tối</button>
+          <button class="seg-btn" data-bg="bg-beige" type="button">Nền be</button>
+        </div>
+        <span style="color:var(--muted); font-size:11px;">Kéo chuột/ngón tay trên khung 3D để xoay trái/phải tự nhiên</span>
       </div>
     </section>
 
     <section class="panel">
-      <h2>1. Tên &amp; Mô tả sản phẩm</h2>
+      <h2>2. Thông Tin Lưu Tủ Quần Áo &amp; Tỉ Lệ Đã Quét</h2>
       <div class="grid-2">
         <div>
-          <label for="itemName">Tên món đồ</label>
-          <input id="itemName" type="text" placeholder="VD: Quần jeans xanh ống suông" />
+          <label for="garmentName">Tên món đồ</label>
+          <input id="garmentName" type="text" placeholder="VD: Quần jeans xanh ống rộng" />
         </div>
         <div>
-          <label for="itemFitHint">Gợi ý dáng (tùy chọn — AI tự đọc từ ảnh)</label>
-          <select id="itemFitHint">
-            <option value="auto" selected>Tự động theo ảnh sản phẩm</option>
-            <option value="wide_baggy">Quần ống rộng / baggy</option>
-            <option value="straight">Quần ống suông</option>
-            <option value="slim_tapered">Quần ôm / côn nhẹ</option>
+          <label for="garmentType">Loại trang phục</label>
+          <select id="garmentType">
+            <option value="bottom" selected>Quần / Chân váy (Bottom)</option>
+            <option value="top">Áo / Khoác (Top)</option>
+            <option value="full">Set / Toàn thân</option>
           </select>
         </div>
       </div>
       <div style="margin-top:10px;">
-        <label for="itemDesc">Mô tả chi tiết</label>
-        <textarea id="itemDesc" placeholder="VD: Chất denim wash nhẹ, dáng suông, túi sau, cạp rõ đỉa..."></textarea>
+        <label for="garmentNote">Ghi chú phối đồ / chất liệu</label>
+        <textarea id="garmentNote" placeholder="VD: Cạp vừa, ống rủ thẳng, hợp áo thun ôm hoặc sơ mi dáng rộng..."></textarea>
       </div>
-    </section>
 
-    <section class="panel">
-      <h2>2. Kết Quả AI Quét Biên &amp; Tỉ Lệ Chi Tiết</h2>
-      <div id="metricBadges" class="badge-row">
+      <div id="ratioBadges" class="badge-row">
         <span class="badge">Cạp / Cao: --</span>
         <span class="badge">Hông / Cạp: --</span>
         <span class="badge">Gối / Cạp: --</span>
-        <span class="badge">Ống (Gấu) / Cạp: --</span>
+        <span class="badge">Ống / Cạp: --</span>
       </div>
-      <ul id="auditList" class="audit-list">
-        <li>Tải ảnh sản phẩm lên để AI quét viền thực tế, tách nền, đo tỉ lệ từng phần và dựng lại đúng dáng ảnh.</li>
+      <ul id="scanNotes" class="audit-list">
+        <li>Tải ảnh mặt trước (và mặt sau nếu có) để AI quét tỉ lệ cạp, hông, ống quần và dựng khối 3D có độ cong/độ sâu tự nhiên.</li>
       </ul>
-      <div style="margin-top:10px;">
-        <label>Prompt mô tả tỉ lệ &amp; chi tiết khớp ảnh gốc</label>
-        <div id="guardrailBox" class="mono">Chưa có dữ liệu quét ảnh.</div>
+    </section>
+
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 style="margin:0;">3. Tủ Quần Áo Đã Lưu (<span id="wardrobeCount">0</span>)</h2>
+        <button id="clearAllBtn" class="btn btn-sm" type="button" style="flex:0 0 auto;">Xóa tủ đồ</button>
       </div>
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
     </section>
   </main>
 
   <script>
+    const STORAGE_KEY = "ai_wardrobe_3d_items_v1";
+
     const state = {
-      img: null,
-      side: "front",
-      tiltDeg: 0,
-      showGuides: true,
-      fidelityMode: "faithful",
-      fitHint: "auto",
-      scanResult: null
+      frontImg: null,
+      backImg: null,
+      yaw: 0,          // góc xoay 3D theo trục đứng (radian)
+      autoSpin: false,
+      depthVolume: "natural",
+      showGuides: false,
+      scanData: null,
+      wardrobe: []
     };
 
-    const canvas = document.getElementById("previewCanvas");
+    const canvas = document.getElementById("stage3DCanvas");
     const ctx = canvas.getContext("2d");
 
-    /**
-     * AI Quét ảnh sản phẩm:
-     * 1. Ước lượng màu nền quanh viền & tách foreground (sản phẩm)
-     * 2. Đo chiều rộng theo từng tầng chiều cao (cạp, hông, gối, gấu) và độ cao cạp thực tế từ ảnh
-     * 3. Tính đường cong tỉ lệ bám sát ảnh gốc (hoặc pha nhẹ nếu chọn 'balanced')
-     */
-    function scanProductFromImage(img, fidelityMode = "faithful", fitHint = "auto") {
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.round(rect.width * dpr));
+      canvas.height = Math.max(240, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function extractSilhouette(img) {
       const work = document.createElement("canvas");
-      const maxSide = 360;
-      const s = Math.min(1, maxSide / Math.max(img.width, img.height));
-      work.width = Math.max(1, Math.round(img.width * s));
-      work.height = Math.max(1, Math.round(img.height * s));
+      const maxDim = 320;
+      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+      work.width = Math.max(1, Math.round(img.width * sc));
+      work.height = Math.max(1, Math.round(img.height * sc));
       const wctx = work.getContext("2d");
       wctx.drawImage(img, 0, 0, work.width, work.height);
-
       const { data, width, height } = wctx.getImageData(0, 0, work.width, work.height);
 
-      // Lấy mẫu RGB ở 4 cạnh để ước lượng nền
-      const borderRgb = [];
+      // Ước lượng màu nền quanh viền
+      let rSum = 0, gSum = 0, bSum = 0, cnt = 0;
       for (let x = 0; x < width; x += 2) {
-        borderRgb.push([data[x * 4], data[x * 4 + 1], data[x * 4 + 2]]);
-        const bIdx = ((height - 1) * width + x) * 4;
-        borderRgb.push([data[bIdx], data[bIdx + 1], data[bIdx + 2]]);
+        rSum += data[x * 4]; gSum += data[x * 4 + 1]; bSum += data[x * 4 + 2]; cnt++;
+        const bi = ((height - 1) * width + x) * 4;
+        rSum += data[bi]; gSum += data[bi + 1]; bSum += data[bi + 2]; cnt++;
       }
-      for (let y = 0; y < height; y += 2) {
-        const lIdx = (y * width) * 4;
-        const rIdx = (y * width + (width - 1)) * 4;
-        borderRgb.push([data[lIdx], data[lIdx + 1], data[lIdx + 2]]);
-        borderRgb.push([data[rIdx], data[rIdx + 1], data[rIdx + 2]]);
-      }
-
-      const bgR = borderRgb.reduce((a, c) => a + c[0], 0) / Math.max(1, borderRgb.length);
-      const bgG = borderRgb.reduce((a, c) => a + c[1], 0) / Math.max(1, borderRgb.length);
-      const bgB = borderRgb.reduce((a, c) => a + c[2], 0) / Math.max(1, borderRgb.length);
+      const bgR = rSum / Math.max(1, cnt);
+      const bgG = gSum / Math.max(1, cnt);
+      const bgB = bSum / Math.max(1, cnt);
 
       const mask = new Uint8Array(width * height);
       let minX = width, maxX = -1, minY = height, maxY = -1;
 
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-          const idx = (y * width + x) * 4;
-          const alpha = data[idx + 3];
-          const dr = data[idx] - bgR;
-          const dg = data[idx + 1] - bgG;
-          const db = data[idx + 2] - bgB;
-          const colorDist = Math.sqrt(dr * dr + dg * dg + db * db);
-          if (alpha > 35 && colorDist > 18) {
+          const i = (y * width + x) * 4;
+          const a = data[i + 3];
+          const dist = Math.hypot(data[i] - bgR, data[i + 1] - bgG, data[i + 2] - bgB);
+          if (a > 35 && dist > 18) {
             mask[y * width + x] = 1;
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
@@ -449,325 +562,443 @@
 
       if (maxX <= minX || maxY <= minY) {
         return {
-          ok: false,
           crop: { sx: 0, sy: 0, sw: img.width, sh: img.height },
-          ratios: { waistBandHeightRatio: 0.095, hipToWaist: 1.12, kneeToWaist: 1.14, hemToWaist: 1.45 },
-          profileCurve: Array.from({ length: 32 }, () => 1.0),
-          notes: ["Không tách rõ biên vật thể khỏi nền; đang giữ nguyên khung ảnh gốc."],
-          prompt: "Match garment proportions, waistband height, hip width, and leg width faithfully to the uploaded product image."
+          widthsNorm: Array.from({ length: 28 }, () => 1.0),
+          waistBandRatio: 0.095,
+          hipToWaist: 1.12,
+          kneeToWaist: 1.15,
+          hemToWaist: 1.48
         };
       }
 
-      // Quy đổi bounding box sang tọa độ ảnh gốc
-      const invS = 1 / s;
-      const sx = Math.max(0, Math.floor(minX * invS));
-      const sy = Math.max(0, Math.floor(minY * invS));
-      const sw = Math.min(img.width - sx, Math.ceil((maxX - minX + 1) * invS));
-      const sh = Math.min(img.height - sy, Math.ceil((maxY - minY + 1) * invS));
+      const inv = 1 / sc;
+      const sx = Math.max(0, Math.floor(minX * inv));
+      const sy = Math.max(0, Math.floor(minY * inv));
+      const sw = Math.min(img.width - sx, Math.ceil((maxX - minX + 1) * inv));
+      const sh = Math.min(img.height - sy, Math.ceil((maxY - minY + 1) * inv));
 
-      const boxH = Math.max(1, maxY - minY + 1);
-      const samples = 32;
-      const rawWidths = new Array(samples).fill(0);
+      const spanH = Math.max(1, maxY - minY + 1);
+      const steps = 28;
+      const rawW = new Array(steps).fill(0);
 
-      for (let i = 0; i < samples; i++) {
-        const t = i / (samples - 1);
-        const yCenter = Math.min(maxY, Math.round(minY + t * (boxH - 1)));
-        const y0 = Math.max(minY, yCenter - 1);
-        const y1 = Math.min(maxY, yCenter + 1);
-        const rowSpanList = [];
-
-        for (let y = y0; y <= y1; y++) {
-          let left = -1, right = -1;
-          for (let x = minX; x <= maxX; x++) {
-            if (mask[y * width + x]) { left = x; break; }
-          }
-          for (let x = maxX; x >= minX; x--) {
-            if (mask[y * width + x]) { right = x; break; }
-          }
-          if (right > left) rowSpanList.push(right - left + 1);
+      for (let sIdx = 0; sIdx < steps; sIdx++) {
+        const t = sIdx / (steps - 1);
+        const yc = Math.min(maxY, Math.round(minY + t * (spanH - 1)));
+        const list = [];
+        for (let y = Math.max(minY, yc - 1); y <= Math.min(maxY, yc + 1); y++) {
+          let l = -1, r = -1;
+          for (let x = minX; x <= maxX; x++) { if (mask[y * width + x]) { l = x; break; } }
+          for (let x = maxX; x >= minX; x--) { if (mask[y * width + x]) { r = x; break; } }
+          if (r > l) list.push(r - l + 1);
         }
-
-        if (rowSpanList.length) {
-          rowSpanList.sort((a, b) => a - b);
-          rawWidths[i] = rowSpanList[Math.floor(rowSpanList.length / 2)];
+        if (list.length) {
+          list.sort((a, b) => a - b);
+          rawW[sIdx] = list[Math.floor(list.length / 2)];
         }
       }
 
-      // Nội suy các lát bị khuyết nhẹ nếu có
-      for (let i = 0; i < samples; i++) {
-        if (rawWidths[i] === 0) {
-          let prev = i - 1;
-          while (prev >= 0 && rawWidths[prev] === 0) prev--;
-          let next = i + 1;
-          while (next < samples && rawWidths[next] === 0) next++;
-          if (prev >= 0 && next < samples) {
-            rawWidths[i] = (rawWidths[prev] + rawWidths[next]) / 2;
-          } else if (prev >= 0) {
-            rawWidths[i] = rawWidths[prev];
-          } else if (next < samples) {
-            rawWidths[i] = rawWidths[next];
-          } else {
-            rawWidths[i] = maxX - minX + 1;
-          }
+      for (let i = 0; i < steps; i++) {
+        if (rawW[i] === 0) {
+          let p = i - 1; while (p >= 0 && rawW[p] === 0) p--;
+          let n = i + 1; while (n < steps && rawW[n] === 0) n++;
+          rawW[i] = p >= 0 && n < steps ? (rawW[p] + rawW[n]) / 2 : (p >= 0 ? rawW[p] : (n < steps ? rawW[n] : maxX - minX + 1));
         }
       }
 
-      // Làm mượt nhẹ (moving average 3 điểm) để biên dọc tự nhiên
-      const smoothWidths = rawWidths.map((_, i) => {
-        const a = rawWidths[Math.max(0, i - 1)];
-        const b = rawWidths[i];
-        const c = rawWidths[Math.min(samples - 1, i + 1)];
-        return (a + b + c) / 3;
-      });
+      const smoothW = rawW.map((_, i) => (rawW[Math.max(0, i - 1)] + rawW[i] + rawW[Math.min(steps - 1, i + 1)]) / 3);
+      const meanW = Math.max(1, smoothW.reduce((a, b) => a + b, 0) / steps);
+      const widthsNorm = smoothW.map(wVal => Math.min(1.35, Math.max(0.68, +(wVal / meanW).toFixed(3))));
 
-      const avgRange = (fromIdx, toIdx) => {
-        const a = Math.max(0, Math.min(samples - 1, fromIdx));
-        const b = Math.max(a, Math.min(samples - 1, toIdx));
-        let sum = 0, cnt = 0;
-        for (let k = a; k <= b; k++) { sum += smoothWidths[k]; cnt++; }
-        return sum / Math.max(1, cnt);
+      const avg = (a, b) => {
+        let sum = 0, c = 0;
+        for (let k = Math.max(0, a); k <= Math.min(steps - 1, b); k++) { sum += smoothW[k]; c++; }
+        return sum / Math.max(1, c);
       };
 
-      const waistW = Math.max(1, avgRange(0, 3));
-      const hipW = Math.max(1, avgRange(5, 9));
-      const kneeW = Math.max(1, avgRange(15, 19));
-      const hemW = Math.max(1, avgRange(27, 31));
+      const wWaist = Math.max(1, avg(0, 3));
+      const wHip = Math.max(1, avg(5, 8));
+      const wKnee = Math.max(1, avg(13, 16));
+      const wHem = Math.max(1, avg(24, 27));
 
-      // Đo độ cao dải cạp từ phần trên cùng của sản phẩm (t < 0.14)
-      let waistbandRows = 0;
-      const scanCapLimit = Math.max(2, Math.floor(boxH * 0.16));
-      for (let dy = 0; dy < scanCapLimit; dy++) {
-        const y = minY + dy;
-        let run = 0, maxRun = 0;
+      let capRows = 0;
+      const capLimit = Math.max(2, Math.floor(spanH * 0.15));
+      for (let dy = 0; dy < capLimit; dy++) {
+        let run = 0, best = 0;
         for (let x = minX; x <= maxX; x++) {
-          if (mask[y * width + x]) { run++; if (run > maxRun) maxRun = run; }
-          else run = 0;
+          if (mask[(minY + dy) * width + x]) { run++; if (run > best) best = run; } else run = 0;
         }
-        if (maxRun >= waistW * 0.65) waistbandRows++;
+        if (best >= wWaist * 0.65) capRows++;
       }
-      const waistBandHeightRatio = Math.min(0.16, Math.max(0.06, +(waistbandRows / boxH).toFixed(3)));
-      const hipToWaist = +(hipW / waistW).toFixed(2);
-      const kneeToWaist = +(kneeW / waistW).toFixed(2);
-      const hemToWaist = +(hemW / waistW).toFixed(2);
-
-      // Chuẩn hóa đường cong chiều rộng từng lát theo chiều rộng tham chiếu trung bình của sản phẩm
-      const refW = Math.max(1, smoothWidths.reduce((a, b) => a + b, 0) / samples);
-      const notes = [];
-
-      const profileCurve = smoothWidths.map((wVal) => {
-        let ratioToRef = wVal / refW;
-        if (fidelityMode === "balanced") {
-          // Làm dịu bớt các điểm biến thiên quá gắt so với đường xu hướng
-          ratioToRef = 1 + (ratioToRef - 1) * 0.72;
-        }
-        return Math.min(1.35, Math.max(0.68, +ratioToRef.toFixed(3)));
-      });
-
-      // Nếu người dùng chọn gợi ý dáng cụ thể, điều chỉnh nhẹ biên độ ống/hông theo hướng dáng đó
-      if (fitHint === "wide_baggy" && hemToWaist < 1.35) {
-        for (let i = Math.floor(samples * 0.45); i < samples; i++) {
-          const k = (i - samples * 0.45) / (samples * 0.55);
-          profileCurve[i] = +(profileCurve[i] * (1 + 0.08 * k)).toFixed(3);
-        }
-        notes.push("Đã mở nhẹ độ rủ phần thân dưới theo gợi ý dáng ống rộng/baggy.");
-      } else if (fitHint === "slim_tapered" && hemToWaist > 1.25) {
-        for (let i = Math.floor(samples * 0.45); i < samples; i++) {
-          const k = (i - samples * 0.45) / (samples * 0.55);
-          profileCurve[i] = +(profileCurve[i] * (1 - 0.08 * k)).toFixed(3);
-        }
-        notes.push("Đã thu gọn nhẹ phần ống dưới theo gợi ý dáng ôm/côn.");
-      }
-
-      notes.push(`Đã quét biên sản phẩm (${sw}x${sh}px): cạp chiếm ~${Math.round(waistBandHeightRatio * 100)}% chiều cao, hông/cạp = ${hipToWaist}x, gấu/cạp = ${hemToWaist}x.`);
-      if (hemToWaist > 1.85) {
-        notes.push("Ống quần trên ảnh có độ loe/rộng lớn; giữ nguyên độ loe theo ảnh để không mất phom gốc.");
-      } else if (hemToWaist < 0.75) {
-        notes.push("Phần gấu thu nhỏ rõ so với cạp; giữ đúng tỷ lệ côn theo ảnh gốc.");
-      } else {
-        notes.push("Tỉ lệ cạp, hông và ống quần bám sát đường nét thực tế của sản phẩm.");
-      }
-
-      const prompt = [
-        `Faithfully preserve exact garment proportions from the uploaded product image (${fidelityMode === "faithful" ? "high fidelity to original photo" : "balanced silhouette"}).`,
-        `Waistband height ~${Math.round(waistBandHeightRatio * 100)}% of total length; hip-to-waist ratio ~${hipToWaist}x; knee-to-waist ratio ~${kneeToWaist}x; hem-to-waist ratio ~${hemToWaist}x.`,
-        "Keep seam alignment, pockets, waistband structure, and leg width progression consistent with the uploaded item."
-      ].join(" ");
 
       return {
-        ok: true,
         crop: { sx, sy, sw, sh },
-        ratios: { waistBandHeightRatio, hipToWaist, kneeToWaist, hemToWaist },
-        profileCurve,
-        notes,
-        prompt
+        widthsNorm,
+        waistBandRatio: Math.min(0.15, Math.max(0.06, +(capRows / spanH).toFixed(3))),
+        hipToWaist: +(wHip / wWaist).toFixed(2),
+        kneeToWaist: +(wKnee / wWaist).toFixed(2),
+        hemToWaist: +(wHem / wWaist).toFixed(2)
       };
     }
 
-    function render() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function build3DScan() {
+      if (!state.frontImg) return null;
+      const front = extractSilhouette(state.frontImg);
+      const back = state.backImg ? extractSilhouette(state.backImg) : front;
 
-      if (!state.img) {
+      const steps = front.widthsNorm.length;
+      const blendedCurve = front.widthsNorm.map((fw, i) => {
+        const bw = back.widthsNorm[i] ?? fw;
+        return +((fw + bw) * 0.5).toFixed(3);
+      });
+
+      const ratios = {
+        waistBandRatio: +(((front.waistBandRatio + back.waistBandRatio) * 0.5)).toFixed(3),
+        hipToWaist: +(((front.hipToWaist + back.hipToWaist) * 0.5)).toFixed(2),
+        kneeToWaist: +(((front.kneeToWaist + back.kneeToWaist) * 0.5)).toFixed(2),
+        hemToWaist: +(((front.hemToWaist + back.hemToWaist) * 0.5)).toFixed(2)
+      };
+
+      const notes = [
+        state.backImg
+          ? "Đã quét đồng bộ mặt trước & mặt sau để dựng khối 3D cân đối hai mặt."
+          : "Đã quét mặt trước và tự động tạo khối mặt sau tương xứng.",
+        `Tỉ lệ đo được: cạp ~${Math.round(ratios.waistBandRatio * 100)}% chiều cao, hông/cạp ${ratios.hipToWaist}x, ống/cạp ${ratios.hemToWaist}x.`
+      ];
+
+      return { front, back, blendedCurve, ratios, notes, steps };
+    }
+
+    /**
+     * Dựng khối 3D cong trụ tự nhiên từ ảnh mặt trước & mặt sau theo góc xoay state.yaw
+     */
+    function render3D() {
+      const w = canvas.clientWidth || 680;
+      const h = canvas.clientHeight || 360;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!state.frontImg) {
         ctx.fillStyle = "#4b5563";
         ctx.font = "600 13px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("Tải ảnh lên — AI sẽ tự quét và vẽ tỉ lệ khớp ảnh sản phẩm", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("Tải ảnh mặt trước & sau rồi bấm 'AI Quét & Dựng 3D'", w / 2, h / 2);
         return;
       }
 
-      const scan = state.scanResult || scanProductFromImage(state.img, state.fidelityMode, state.fitHint);
-      const { sx, sy, sw, sh } = scan.crop;
+      const scan = state.scanData || build3DScan();
+      const { sx, sy, sw, sh } = scan.front.crop;
+      const backCrop = scan.back.crop;
 
-      const padTop = 22;
-      const padBot = 24;
-      const availH = canvas.height - padTop - padBot;
-      const availW = canvas.width * 0.68;
-      const scale = Math.min(availW / Math.max(1, sw), availH / Math.max(1, sh));
+      const padTop = 24;
+      const padBot = 34;
+      const availH = h - padTop - padBot;
+      const availW = w * 0.42;
+      const baseScale = Math.min(availW / Math.max(1, sw), availH / Math.max(1, sh));
 
-      const drawW = sw * scale;
-      const drawH = sh * scale;
+      const baseWidth = sw * baseScale;
+      const totalHeight = sh * baseScale;
+      const centerX = w / 2;
+      const centerY = padTop + totalHeight / 2;
 
-      const curve = scan.profileCurve;
-      const slices = curve.length;
-      const destSliceH = drawH / slices;
-      const srcSliceH = sh / slices;
-
+      // Vẽ bóng mềm dưới chân sản phẩm
       ctx.save();
-      ctx.translate(canvas.width / 2, padTop + drawH / 2);
-      ctx.rotate((state.tiltDeg * Math.PI) / 180);
-      if (state.side === "back") {
-        ctx.scale(-1, 1);
-      }
-
-      for (let i = 0; i < slices; i++) {
-        const wFactor = curve[i] || 1;
-        const wSlice = drawW * wFactor;
-        const dy = -drawH / 2 + i * destSliceH;
-        const sySlice = sy + i * srcSliceH;
-
-        ctx.drawImage(
-          state.img,
-          sx, sySlice, sw, srcSliceH,
-          -wSlice / 2, dy, wSlice, destSliceH + 0.6
-        );
-      }
+      ctx.fillStyle = "rgba(17, 24, 39, 0.14)";
+      ctx.beginPath();
+      ctx.ellipse(centerX, padTop + totalHeight + 8, baseWidth * 0.58, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
+      // Dựng từng dải ngang với độ cong trụ 3D nhẹ theo góc xoay yaw
+      const rows = scan.steps;
+      const destRowH = totalHeight / rows;
+      const srcRowHFront = sh / rows;
+      const srcRowHBack = backCrop.sh / rows;
+
+      const cosYaw = Math.cos(state.yaw);
+      const sinYaw = Math.sin(state.yaw);
+      const showBackTexture = cosYaw < 0;
+      const activeImg = showBackTexture && state.backImg ? state.backImg : state.frontImg;
+      const activeCrop = showBackTexture ? backCrop : scan.front.crop;
+      const activeSrcRowH = showBackTexture ? srcRowHBack : srcRowHFront;
+
+      // Độ co chiều ngang khi xoay 3D tự nhiên (giữ bề rộng tối thiểu để khối không bị bẹt cứng)
+      const depthFactor = state.depthVolume === "structured" ? 0.24 : 0.16;
+      const perspectiveX = Math.max(0.52, Math.abs(cosYaw) * 0.85 + 0.15);
+
+      for (let r = 0; r < rows; r++) {
+        const wFactor = scan.blendedCurve[r] || 1;
+        const sliceW = baseWidth * wFactor * perspectiveX;
+        const dy = -totalHeight / 2 + r * destRowH;
+
+        // Độ cong rủ nhẹ theo lát dọc và góc nghiêng 3D
+        const curveOffset = Math.sin((r / (rows - 1)) * Math.PI) * depthFactor * baseWidth * 0.12 * sinYaw;
+        const dx = -sliceW / 2 + curveOffset;
+        const sySlice = activeCrop.sy + r * activeSrcRowH;
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        if (showBackTexture && !state.backImg) {
+          ctx.scale(-1, 1);
+        }
+
+        ctx.drawImage(
+          activeImg,
+          activeCrop.sx, sySlice, activeCrop.sw, activeSrcRowH,
+          dx, dy, sliceW, destRowH + 0.6
+        );
+
+        // Ánh sáng khối 3D nhẹ ở hai biên để tạo cảm giác có độ sâu
+        const grad = ctx.createLinearGradient(dx, 0, dx + sliceW, 0);
+        grad.addColorStop(0, "rgba(0,0,0,0.12)");
+        grad.addColorStop(0.5, "rgba(255,255,255,0.06)");
+        grad.addColorStop(1, "rgba(0,0,0,0.12)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(dx, dy, sliceW, destRowH + 0.6);
+
+        ctx.restore();
+      }
+
       if (state.showGuides) {
-        const lines = [
-          { r: scan.ratios.waistBandHeightRatio * 0.6, label: "Cạp", color: "#d92d20" },
+        const guides = [
+          { r: scan.ratios.waistBandRatio * 0.6, label: "Cạp", color: "#d92d20" },
           { r: 0.24, label: "Hông", color: "#1570ef" },
           { r: 0.54, label: "Gối", color: "#067647" },
           { r: 0.90, label: "Ống", color: "#7a5af8" }
         ];
         ctx.save();
         ctx.font = "600 11px sans-serif";
-        ctx.textAlign = "left";
-        for (const l of lines) {
-          const idx = Math.min(slices - 1, Math.max(0, Math.round(l.r * (slices - 1))));
-          const spanW = drawW * (curve[idx] || 1);
-          const yPos = padTop + drawH * l.r;
-          const xStart = canvas.width / 2 - spanW * 0.55;
-          const xEnd = canvas.width / 2 + spanW * 0.55;
-
-          ctx.strokeStyle = l.color;
-          ctx.lineWidth = 1.5;
+        for (const g of guides) {
+          const yLine = padTop + totalHeight * g.r;
+          const idx = Math.min(rows - 1, Math.max(0, Math.round(g.r * (rows - 1))));
+          const span = baseWidth * (scan.blendedCurve[idx] || 1) * perspectiveX * 0.55;
+          ctx.strokeStyle = g.color;
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(xStart, yPos);
-          ctx.lineTo(xEnd, yPos);
+          ctx.moveTo(centerX - span, yLine);
+          ctx.lineTo(centerX + span, yLine);
           ctx.stroke();
-
-          ctx.fillStyle = l.color;
-          ctx.fillText(l.label, Math.min(canvas.width - 34, xEnd + 6), yPos + 4);
+          ctx.fillStyle = g.color;
+          ctx.fillText(g.label, centerX + span + 8, yLine + 4);
         }
         ctx.restore();
       }
     }
 
-    function updateUI(scan) {
-      state.scanResult = scan;
-      const pill = document.getElementById("statusPill");
-      const badges = document.getElementById("metricBadges");
-      const list = document.getElementById("auditList");
-      const box = document.getElementById("guardrailBox");
+    function updateScanUI(scan) {
+      state.scanData = scan;
+      const badge = document.getElementById("statusBadge");
+      const ratioBadges = document.getElementById("ratioBadges");
+      const notesList = document.getElementById("scanNotes");
 
-      pill.className = scan.ok ? "badge ok" : "badge warn";
-      pill.textContent = scan.ok ? "Đã quét khớp ảnh gốc" : "Dùng khung ảnh gốc";
+      if (!scan) {
+        badge.className = "badge";
+        badge.textContent = "Chờ tải ảnh";
+        return;
+      }
 
-      const { waistBandHeightRatio, hipToWaist, kneeToWaist, hemToWaist } = scan.ratios;
-      badges.innerHTML = `
-        <span class="badge ok">Cạp / Cao: ${waistBandHeightRatio}</span>
-        <span class="badge ok">Hông / Cạp: ${hipToWaist}x</span>
-        <span class="badge ok">Gối / Cạp: ${kneeToWaist}x</span>
-        <span class="badge ok">Ống (Gấu) / Cạp: ${hemToWaist}x</span>
+      badge.className = "badge ok";
+      badge.textContent = "3D khớp tỉ lệ sẵn sàng";
+
+      ratioBadges.innerHTML = `
+        <span class="badge ok">Cạp / Cao: ${scan.ratios.waistBandRatio}</span>
+        <span class="badge ok">Hông / Cạp: ${scan.ratios.hipToWaist}x</span>
+        <span class="badge ok">Gối / Cạp: ${scan.ratios.kneeToWaist}x</span>
+        <span class="badge ok">Ống / Cạp: ${scan.ratios.hemToWaist}x</span>
       `;
-
-      list.innerHTML = scan.notes.map(n => `<li>${n}</li>`).join("");
-      box.textContent = scan.prompt;
+      notesList.innerHTML = scan.notes.map(n => `<li>${n}</li>`).join("");
     }
 
     function runScanAndRender() {
-      if (!state.img) return;
-      const scan = scanProductFromImage(state.img, state.fidelityMode, state.fitHint);
-      updateUI(scan);
-      render();
+      if (!state.frontImg) return;
+      const scan = build3DScan();
+      updateScanUI(scan);
+      render3D();
     }
 
-    document.getElementById("fileInput").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          state.img = img;
-          if (!document.getElementById("itemName").value.trim()) {
-            document.getElementById("itemName").value = file.name.replace(/\.[^.]+$/, "");
-          }
-          runScanAndRender();
-        };
-        img.src = reader.result;
+    function loadWardrobe() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state.wardrobe = raw ? JSON.parse(raw) : [];
+      } catch {
+        state.wardrobe = [];
+      }
+      renderWardrobe();
+    }
+
+    function saveWardrobeStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.wardrobe));
+      } catch (e) {
+        alert("Không thể lưu thêm do đầy bộ nhớ trình duyệt. Hãy xóa bớt món cũ.");
+      }
+    }
+
+    function renderWardrobe() {
+      const grid = document.getElementById("wardrobeGrid");
+      const count = document.getElementById("wardrobeCount");
+      count.textContent = String(state.wardrobe.length);
+
+      if (!state.wardrobe.length) {
+        grid.innerHTML = '<div class="wardrobe-meta">Chưa có món đồ nào trong tủ. Dựng 3D xong bấm "Lưu vào tủ đồ".</div>';
+        return;
+      }
+
+      grid.innerHTML = state.wardrobe.map((item, idx) => `
+        <article class="wardrobe-card">
+          <img src="${item.previewDataUrl}" alt="${item.name}" />
+          <p class="wardrobe-title">${item.name}</p>
+          <div class="wardrobe-meta">${item.typeLabel} • Cạp/Cao ${item.ratios?.waistBandRatio ?? "--"}</div>
+          <div class="card-actions">
+            <button class="btn btn-sm" type="button" onclick="loadWardrobeItem(${idx})">Mở 3D</button>
+            <button class="btn btn-sm" type="button" onclick="deleteWardrobeItem(${idx})">Xóa</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.loadWardrobeItem = function(idx) {
+      const item = state.wardrobe[idx];
+      if (!item) return;
+      document.getElementById("garmentName").value = item.name || "";
+      document.getElementById("garmentType").value = item.type || "bottom";
+      document.getElementById("garmentNote").value = item.note || "";
+
+      const img = new Image();
+      img.onload = () => {
+        state.frontImg = img;
+        state.backImg = null;
+        document.getElementById("frontThumb").innerHTML = `<img src="${item.previewDataUrl}" alt="Mặt trước" />`;
+        document.getElementById("backThumb").textContent = "Đã gộp từ món đã lưu";
+        runScanAndRender();
       };
-      reader.readAsDataURL(file);
+      img.src = item.previewDataUrl;
+    };
+
+    window.deleteWardrobeItem = function(idx) {
+      state.wardrobe.splice(idx, 1);
+      saveWardrobeStorage();
+      renderWardrobe();
+    };
+
+    function handleFileUpload(inputId, thumbId, targetKey) {
+      document.getElementById(inputId).addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const thumb = document.getElementById(thumbId);
+          thumb.innerHTML = `<img src="${reader.result}" alt="Ảnh tải lên" />`;
+          const img = new Image();
+          img.onload = () => {
+            state[targetKey] = img;
+            if (!document.getElementById("garmentName").value.trim()) {
+              document.getElementById("garmentName").value = file.name.replace(/\.[^.]+$/, "");
+            }
+            if (state.frontImg) runScanAndRender();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    handleFileUpload("frontInput", "frontThumb", "frontImg");
+    handleFileUpload("backInput", "backThumb", "backImg");
+
+    document.getElementById("scanRebuildBtn").addEventListener("click", runScanAndRender);
+
+    document.getElementById("saveWardrobeBtn").addEventListener("click", () => {
+      if (!state.frontImg) {
+        alert("Vui lòng tải ảnh sản phẩm và dựng 3D trước khi lưu vào tủ đồ.");
+        return;
+      }
+      const name = document.getElementById("garmentName").value.trim() || "Món đồ chưa đặt tên";
+      const typeSelect = document.getElementById("garmentType");
+      const type = typeSelect.value;
+      const typeLabel = typeSelect.options[typeSelect.selectedIndex].text;
+      const note = document.getElementById("garmentNote").value.trim();
+
+      const snapCanvas = document.createElement("canvas");
+      snapCanvas.width = 240;
+      snapCanvas.height = 240;
+      const sctx = snapCanvas.getContext("2d");
+      sctx.fillStyle = "#f6f8fa";
+      sctx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+
+      const scale = Math.min(snapCanvas.width / canvas.width, snapCanvas.height / canvas.height);
+      const dw = canvas.width * scale;
+      const dh = canvas.height * scale;
+      sctx.drawImage(canvas, (snapCanvas.width - dw) / 2, (snapCanvas.height - dh) / 2, dw, dh);
+
+      state.wardrobe.unshift({
+        id: Date.now(),
+        name,
+        type,
+        typeLabel,
+        note,
+        ratios: state.scanData?.ratios || null,
+        previewDataUrl: snapCanvas.toDataURL("image/jpeg", 0.82)
+      });
+
+      saveWardrobeStorage();
+      renderWardrobe();
+
+      const badge = document.getElementById("statusBadge");
+      badge.className = "badge ok";
+      badge.textContent = "Đã lưu vào tủ đồ";
     });
 
-    document.getElementById("rescanBtn").addEventListener("click", runScanAndRender);
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (!state.wardrobe.length) return;
+      state.wardrobe = [];
+      saveWardrobeStorage();
+      renderWardrobe();
+    });
 
     document.getElementById("settingsBtn").addEventListener("click", () => {
       document.getElementById("settingsDrawer").classList.toggle("open");
     });
 
-    document.getElementById("fidelityModeSelect").addEventListener("change", (e) => {
-      state.fidelityMode = e.target.value;
-      runScanAndRender();
+    document.getElementById("depthVolumeSelect").addEventListener("change", (e) => {
+      state.depthVolume = e.target.value;
+      render3D();
     });
 
-    document.getElementById("itemFitHint").addEventListener("change", (e) => {
-      state.fitHint = e.target.value;
-      runScanAndRender();
-    });
-
-    document.getElementById("toggleGuidesChk").addEventListener("change", (e) => {
+    document.getElementById("guidesSelect").addEventListener("change", (e) => {
       state.showGuides = e.target.value === "on";
-      render();
+      render3D();
     });
 
-    document.getElementById("sideFrontBtn").addEventListener("click", () => {
-      state.side = "front";
-      document.getElementById("sideFrontBtn").classList.add("active");
-      document.getElementById("sideBackBtn").classList.remove("active");
-      render();
+    document.getElementById("viewFrontBtn").addEventListener("click", () => {
+      state.autoSpin = false;
+      state.yaw = 0;
+      document.getElementById("viewFrontBtn").classList.add("active");
+      document.getElementById("viewBackBtn").classList.remove("active");
+      render3D();
     });
 
-    document.getElementById("sideBackBtn").addEventListener("click", () => {
-      state.side = "back";
-      document.getElementById("sideBackBtn").classList.add("active");
-      document.getElementById("sideFrontBtn").classList.remove("active");
-      render();
+    document.getElementById("viewBackBtn").addEventListener("click", () => {
+      state.autoSpin = false;
+      state.yaw = Math.PI;
+      document.getElementById("viewBackBtn").classList.add("active");
+      document.getElementById("viewFrontBtn").classList.remove("active");
+      render3D();
     });
 
-    document.getElementById("rotateBtn").addEventListener("click", () => {
-      state.tiltDeg = (state.tiltDeg + 4) % 12;
-      render();
+    document.getElementById("turnLeftBtn").addEventListener("click", () => {
+      state.autoSpin = false;
+      state.yaw -= 0.35;
+      render3D();
+    });
+
+    document.getElementById("turnRightBtn").addEventListener("click", () => {
+      state.autoSpin = false;
+      state.yaw += 0.35;
+      render3D();
+    });
+
+    document.getElementById("autoSpinBtn").addEventListener("click", (e) => {
+      state.autoSpin = !state.autoSpin;
+      e.target.classList.toggle("active", state.autoSpin);
     });
 
     document.querySelectorAll(".bg-bar [data-bg]").forEach((btn) => {
@@ -780,7 +1011,43 @@
       });
     });
 
-    render();
+    // Kéo chuột / cảm ứng để xoay 3D mượt mà
+    let dragging = false;
+    let lastX = 0;
+    const vp = document.getElementById("viewport");
+    vp.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      state.autoSpin = false;
+      document.getElementById("autoSpinBtn").classList.remove("active");
+      lastX = e.clientX;
+      vp.setPointerCapture(e.pointerId);
+    });
+    vp.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      state.yaw += dx * 0.012;
+      render3D();
+    });
+    vp.addEventListener("pointerup", () => { dragging = false; });
+
+    function loop() {
+      if (state.autoSpin && state.frontImg) {
+        state.yaw += 0.02;
+        render3D();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      render3D();
+    });
+
+    resizeCanvas();
+    loadWardrobe();
+    render3D();
+    loop();
   </script>
 </body>
 </html>
