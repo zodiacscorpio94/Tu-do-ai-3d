@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Fashion 3D Studio Pro v2 - Dựng & Xuất Mô Hình Thời Trang 3D</title>
+    <title>AI Fashion 3D Studio & Wardrobe Stylist Pro</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js & Loaders/Exporters -->
@@ -21,7 +21,7 @@
             background-color: #f3f4f6;
             color: #111827;
         }
-        /* Đảm bảo chữ gõ trên nền trắng luôn đen rõ nét (WCAG AAA) */
+        /* Đảm bảo chữ gõ trên nền trắng luôn đen rõ nét */
         input[type="text"], textarea, select {
             color: #000000 !important;
             background-color: #ffffff !important;
@@ -44,18 +44,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        .loader-spin {
-            border: 3px solid #e5e7eb;
-            border-top: 3px solid #2563eb;
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
         .checkerboard {
             background-color: #ffffff;
             background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
@@ -69,54 +57,72 @@
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
 
-    <!-- Header -->
-    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm z-10">
+    <!-- Top Navigation Bar: Studio 3D + Wardrobe + AI Outfit Stylist -->
+    <header class="bg-white border-b border-gray-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm z-20">
         <div class="flex items-center gap-3">
             <div class="bg-blue-600 text-white p-2 rounded-lg">
                 <i data-lucide="layers" class="w-5 h-5"></i>
             </div>
             <div>
-                <h1 class="font-bold text-lg text-gray-900 leading-tight">AI Fashion 3D Studio <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold ml-1">PRO v2</span></h1>
-                <p class="text-xs text-gray-500">Mặt trước & sau độc lập • Tự lọc nhiễu & căn tâm • AI kiểm tra trùng mặt trước/sau khi lưu</p>
+                <h1 class="font-bold text-base sm:text-lg text-gray-900 leading-tight">AI Fashion 3D Studio <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold ml-1">WARDROBE & STYLIST</span></h1>
+                <p class="text-xs text-gray-500">Quét tách sản phẩm/nền • Lưu tủ đồ cá nhân • AI phối đồ thông minh</p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <button onclick="saveAndInspectFrontBack()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition shadow-sm">
-                <i data-lucide="scan-search" class="w-4 h-4"></i>
-                Lưu & Quét Trùng Trước/Sau
+
+        <!-- Mode Switcher Tabs (Giao diện bên ngoài để dùng AI kết hợp outfit & tủ đồ) -->
+        <div class="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200">
+            <button id="tabBtnStudio" onclick="switchWorkspaceTab('studio')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition">
+                <i data-lucide="box" class="w-4 h-4"></i>
+                1. Studio Dựng Sản Phẩm
             </button>
-            <button onclick="openExportModal()" class="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition shadow-sm">
+            <button id="tabBtnStylist" onclick="switchWorkspaceTab('stylist')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
+                2. Tủ Đồ & AI Phối Outfit
+                <span id="wardrobeNavCount" class="bg-purple-100 text-purple-700 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="openSaveToWardrobeModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                Quét & Lưu Tủ Đồ
+            </button>
+            <button onclick="openExportModal()" class="bg-gray-900 hover:bg-black text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 Xuất 3D
             </button>
         </div>
     </header>
 
-    <!-- Main Workspace -->
-    <div class="flex-1 flex overflow-hidden">
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: STUDIO DỰNG SẢN PHẨM & TÁCH SẢN PHẨM / PHÔNG NỀN              -->
+    <!-- ===================================================================== -->
+    <div id="studioWorkspace" class="flex-1 flex overflow-hidden">
         
-        <!-- Left Panel: Input & Front/Back AI Segmentation -->
+        <!-- Left Panel: Input & Front/Back Product Segmentation -->
         <aside class="w-96 bg-white border-r border-gray-200 flex flex-col h-full overflow-y-auto">
-            <div class="p-5 space-y-5">
+            <div class="p-5 space-y-4">
                 
-                <!-- 1. Prompt Input (Chữ đen rõ nét trên nền trắng) -->
-                <div>
-                    <label class="block text-sm font-semibold text-gray-900 mb-1.5 flex items-center justify-between">
-                        <span>1. Mô tả thiết kế & Chất liệu</span>
-                        <span class="text-xs font-normal text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Chữ đen #000</span>
+                <!-- 1. Product Name & Prompt Input -->
+                <div class="space-y-2.5">
+                    <label class="block text-sm font-semibold text-gray-900 flex items-center justify-between">
+                        <span>1. Tên & Mô tả sản phẩm</span>
+                        <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Chữ đen rõ nét</span>
                     </label>
+                    <input type="text" id="productNameInput" placeholder="Tên món đồ (VD: Quần jeans xanh ống suông)"
+                        class="w-full px-3 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-blue-600">
                     <textarea id="promptInput" rows="2" 
-                        class="w-full px-3.5 py-2 text-sm font-medium text-black bg-white border-2 border-gray-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-inner"
-                        placeholder="Ví dụ: Quần jeans ống suông wash bạc, cạp cao, túi sau..."></textarea>
+                        class="w-full px-3 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-blue-600 transition"
+                        placeholder="Mô tả chi tiết: Chất denim wash nhẹ, dáng suông, túi sau..."></textarea>
                 </div>
 
-                <!-- 2. Front & Back Image Upload + Auto Crop/Align -->
+                <!-- 2. Front & Back Image Upload + Product vs Background Scanner -->
                 <div class="border-t border-gray-100 pt-4 space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="block text-sm font-semibold text-gray-900">2. Ảnh Mặt Trước & Mặt Sau</label>
-                        <select id="garmentTypeSelect" onchange="update3DFromAnalysis()" class="text-xs font-semibold text-black border border-gray-300 rounded-lg px-2 py-1">
-                            <option value="bottom_only">Chỉ Quần / Váy (Full Bottom)</option>
-                            <option value="top_only">Chỉ Áo (Full Top)</option>
+                        <select id="garmentTypeSelect" onchange="handleGarmentTypeChange(this.value)" class="text-xs font-semibold text-black border border-gray-300 rounded-lg px-2 py-1">
+                            <option value="bottom">Quần / Váy (Bottom)</option>
+                            <option value="top">Áo / Khoác (Top)</option>
                             <option value="full_set">Nguyên Bộ (Áo + Quần)</option>
                         </select>
                     </div>
@@ -145,50 +151,52 @@
                         </div>
                     </div>
 
-                    <!-- Processed Front & Back Preview (Auto-Cropped & Centered) -->
+                    <!-- Processed Front & Back Preview (Product vs Background) -->
                     <div id="sidesPreviewBox" class="hidden space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-gray-700">Đã lọc nhiễu & căn tâm chuẩn</span>
-                            <span class="text-[11px] text-blue-700 font-semibold">Auto-Aligned</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-gray-700">AI đã tách Sản phẩm khỏi Nền</span>
+                            <button type="button" onclick="toggleMaskOverlay()" class="text-[11px] text-blue-700 font-semibold hover:underline">Xem vùng quét</button>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="rounded-lg overflow-hidden border border-gray-300 checkerboard h-32 flex flex-col items-center justify-center relative">
                                 <canvas id="frontProcessedCanvas" class="max-h-full max-w-full object-contain"></canvas>
-                                <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">Trước</span>
+                                <span class="absolute bottom-1 left-1 bg-black/75 text-white text-[10px] px-1.5 py-0.5 rounded">Trước</span>
                             </div>
                             <div class="rounded-lg overflow-hidden border border-gray-300 checkerboard h-32 flex flex-col items-center justify-center relative">
                                 <canvas id="backProcessedCanvas" class="max-h-full max-w-full object-contain"></canvas>
-                                <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">Sau</span>
+                                <span class="absolute bottom-1 left-1 bg-black/75 text-white text-[10px] px-1.5 py-0.5 rounded">Sau</span>
                             </div>
                         </div>
 
-                        <!-- AI Duplicate / Similarity Scan Result Banner -->
-                        <div id="duplicateScanBanner" class="hidden rounded-lg p-2.5 text-xs border"></div>
+                        <div id="segBreakdownBox" class="bg-white rounded-lg p-2 border border-gray-200 text-[11px] space-y-1">
+                            <div id="segStatsText" class="text-gray-700">Chưa có dữ liệu quét.</div>
+                            <div class="text-[10px] text-gray-500">Xanh ngọc = Vùng sản phẩm giữ lại • Đỏ nhạt = Phông nền loại bỏ.</div>
+                        </div>
                     </div>
 
                     <!-- Color & Layer Controls -->
                     <div class="space-y-2 pt-1">
                         <div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg border border-gray-200">
                             <div class="flex items-center gap-2">
-                                <input type="checkbox" id="toggleTopLayer" onchange="update3DFromAnalysis()" class="w-4 h-4 text-blue-600 rounded">
-                                <span class="text-xs font-semibold text-gray-900">Lớp Áo (Top)</span>
+                                <input type="checkbox" id="toggleTopLayer" onchange="buildSmoothGarmentModel()" class="w-4 h-4 text-blue-600 rounded">
+                                <span class="text-xs font-semibold text-gray-900">Hiển thị Lớp Áo (Top)</span>
                             </div>
-                            <input type="color" id="topColorPicker" value="#e2e8f0" onchange="update3DFromAnalysis()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
+                            <input type="color" id="topColorPicker" value="#f8fafc" onchange="buildSmoothGarmentModel()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
                         </div>
 
                         <div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg border border-gray-200">
                             <div class="flex items-center gap-2">
-                                <input type="checkbox" id="toggleBottomLayer" checked onchange="update3DFromAnalysis()" class="w-4 h-4 text-blue-600 rounded">
-                                <span class="text-xs font-semibold text-gray-900">Lớp Quần (Bottom)</span>
+                                <input type="checkbox" id="toggleBottomLayer" checked onchange="buildSmoothGarmentModel()" class="w-4 h-4 text-blue-600 rounded">
+                                <span class="text-xs font-semibold text-gray-900">Hiển thị Lớp Quần (Bottom)</span>
                             </div>
-                            <input type="color" id="bottomColorPicker" value="#6b8299" onchange="update3DFromAnalysis()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
+                            <input type="color" id="bottomColorPicker" value="#6b8299" onchange="buildSmoothGarmentModel()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
                         </div>
                     </div>
                 </div>
 
                 <!-- 3. Mesh & Fabric Quality Controls -->
                 <div class="border-t border-gray-100 pt-4 space-y-3">
-                    <label class="block text-sm font-semibold text-gray-900">3. Tinh chỉnh Khối 3D & Chất liệu</label>
+                    <label class="block text-sm font-semibold text-gray-900">3. Chất liệu & Độ mịn 3D</label>
                     
                     <div>
                         <div class="flex justify-between text-xs mb-1">
@@ -201,7 +209,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">Chất liệu Áo</label>
-                            <select id="topMaterialSelect" onchange="update3DFromAnalysis()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
+                            <select id="topMaterialSelect" onchange="buildSmoothGarmentModel()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
                                 <option value="cotton">Cotton Lì</option>
                                 <option value="silk">Lụa Bóng</option>
                                 <option value="denim">Denim Thô</option>
@@ -210,7 +218,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1">Chất liệu Quần</label>
-                            <select id="bottomMaterialSelect" onchange="update3DFromAnalysis()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
+                            <select id="bottomMaterialSelect" onchange="buildSmoothGarmentModel()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
                                 <option value="denim" selected>Jeans / Denim</option>
                                 <option value="cargo">Kaki / Cargo</option>
                                 <option value="wool">Vải Tây</option>
@@ -219,16 +227,16 @@
                         </div>
                     </div>
 
-                    <button onclick="buildSmoothGarmentModel()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i data-lucide="wand-2" class="w-4 h-4"></i>
-                        Dựng Lại Khối 3D Chuẩn Tâm
+                    <button onclick="openSaveToWardrobeModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                        Lưu Sản Phẩm Này Vào Tủ Đồ
                     </button>
                 </div>
 
             </div>
         </aside>
 
-        <!-- Center & Right: 3D Viewport + Background Selector -->
+        <!-- Center & Right: 3D Viewport -->
         <main class="flex-1 flex flex-col relative bg-gray-200">
             
             <!-- Top Floating Bar -->
@@ -244,9 +252,10 @@
                     </button>
                 </div>
 
-                <div class="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-sm border border-gray-200/80 flex items-center gap-2 pointer-events-auto">
-                    <span id="savedCountBadge" class="text-xs font-semibold text-gray-700">Đã lưu: <strong>0</strong> mẫu</span>
-                </div>
+                <button onclick="switchWorkspaceTab('stylist')" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-1.5 rounded-xl shadow-sm text-xs font-semibold flex items-center gap-1.5 pointer-events-auto transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    Mở Tủ Đồ & AI Phối Outfit →
+                </button>
             </div>
 
             <!-- 3D Canvas Container -->
@@ -289,15 +298,126 @@
         </main>
     </div>
 
-    <!-- AI Duplicate Check Modal When Saving -->
-    <div id="duplicateCheckModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: GIAO DIỆN BÊN NGOÀI - TỦ ĐỒ CÁ NHÂN & AI KẾT HỢP OUTFIT       -->
+    <!-- ===================================================================== -->
+    <div id="stylistWorkspace" class="hidden flex-1 overflow-y-auto bg-gray-50 p-6">
+        <div class="max-w-7xl mx-auto space-y-6">
+            
+            <!-- Banner Header -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-purple-100 text-purple-700 text-xs font-bold px-2.5 py-1 rounded-full">AI OUTFIT STYLIST</span>
+                        <span class="text-xs text-gray-500">Tự động lưu trữ bền vững trên trình duyệt</span>
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-900 mt-1.5">Tủ Đồ Cá Nhân & AI Gợi Ý Phối Outfit</h2>
+                    <p class="text-sm text-gray-600 mt-0.5">Chọn từng sản phẩm đã lưu (Áo, Quần/Váy) hoặc để AI tự động kết hợp thành bộ trang phục hoàn chỉnh và thử trực tiếp lên mẫu 3D.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="switchWorkspaceTab('studio')" class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
+                        Thêm Sản Phẩm Mới
+                    </button>
+                    <button onclick="runAIOutfitCombiner()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        AI Tự Động Phối Đồ Ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Grid: Left = Tủ đồ từng sản phẩm | Right = Bàn phối AI Outfit -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left 7 Cols: Danh sách từng sản phẩm trong Tủ Đồ -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="shirt" class="w-5 h-5 text-blue-600"></i>
+                            <h3 class="font-bold text-base text-gray-900">Tủ Đồ Đã Lưu (<span id="totalWardrobeItemsText">0</span> món)</h3>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="filterWardrobe('all')" id="filterAllBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-white">Tất cả</button>
+                            <button onclick="filterWardrobe('top')" id="filterTopBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Áo (Top)</button>
+                            <button onclick="filterWardrobe('bottom')" id="filterBottomBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Quần / Váy</button>
+                        </div>
+                    </div>
+
+                    <div id="wardrobeGridContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: AI Kết Hợp Outfit Studio -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-gray-200 shadow-xs space-y-4 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="wand-2" class="w-5 h-5 text-purple-600"></i>
+                                <h3 class="font-bold text-base text-gray-900">Bàn Kết Hợp Outfit AI</h3>
+                            </div>
+                            <select id="occasionSelect" class="text-xs font-semibold text-black border border-gray-300 rounded-lg px-2.5 py-1.5">
+                                <option value="casual">Dạo phố / Hằng ngày</option>
+                                <option value="smart_casual">Đi làm / Lịch sự</option>
+                                <option value="streetwear">Streetwear / Cá tính</option>
+                                <option value="date">Hẹn hò / Tối giản</option>
+                            </select>
+                        </div>
+
+                        <!-- 2 Slots: Selected Top + Selected Bottom -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <!-- Top Slot -->
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl p-3 bg-gray-50 flex flex-col items-center text-center">
+                                <span class="text-[11px] font-bold uppercase text-blue-700 mb-2">1. Phần Áo (Top)</span>
+                                <div id="selectedTopSlotPreview" class="w-full h-32 rounded-lg checkerboard border border-gray-200 flex items-center justify-center overflow-hidden">
+                                    <span class="text-xs text-gray-400 px-2">Chưa chọn áo</span>
+                                </div>
+                                <div id="selectedTopSlotName" class="text-xs font-semibold text-gray-900 mt-2 truncate w-full">--</div>
+                            </div>
+
+                            <!-- Bottom Slot -->
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl p-3 bg-gray-50 flex flex-col items-center text-center">
+                                <span class="text-[11px] font-bold uppercase text-indigo-700 mb-2">2. Phần Quần / Váy</span>
+                                <div id="selectedBottomSlotPreview" class="w-full h-32 rounded-lg checkerboard border border-gray-200 flex items-center justify-center overflow-hidden">
+                                    <span class="text-xs text-gray-400 px-2">Chưa chọn quần</span>
+                                </div>
+                                <div id="selectedBottomSlotName" class="text-xs font-semibold text-gray-900 mt-2 truncate w-full">--</div>
+                            </div>
+                        </div>
+
+                        <!-- AI Stylist Commentary & Color Harmony Score -->
+                        <div id="aiStylistAdviceBox" class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-950 space-y-1.5">
+                            <div class="font-bold flex items-center justify-between">
+                                <span>Nhận xét phối màu & phong cách từ AI:</span>
+                                <span id="harmonyScoreBadge" class="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[11px]">Sẵn sàng</span>
+                            </div>
+                            <p id="aiStylistAdviceText" class="leading-relaxed">
+                                Bấm <strong>"AI Tự Động Phối Đồ Ngay"</strong> để AI tự chọn cặp Áo + Quần hài hòa nhất từ tủ đồ của bạn, hoặc bấm chọn thủ công từng món bên trái.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-2">
+                        <button onclick="applyOutfitTo3DStudio()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-md transition">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            Mặc Bộ Này Lên Mẫu 3D (Xem 360°)
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Quét Sản Phẩm / Phông Nền & Lưu Vào Tủ Đồ -->
+    <div id="saveWardrobeModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-200">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
                 <div class="flex items-center gap-2">
                     <i data-lucide="scan-search" class="w-5 h-5 text-emerald-600"></i>
-                    <h2 class="font-bold text-base text-gray-900">AI Quét Kiểm Tra Trùng Mặt Trước & Mặt Sau</h2>
+                    <h2 class="font-bold text-base text-gray-900">Quét Tách Sản Phẩm & Lưu Vào Tủ Đồ</h2>
                 </div>
-                <button onclick="closeDuplicateModal()" class="text-gray-500 hover:text-gray-900 p-1 rounded-lg">
+                <button onclick="closeSaveWardrobeModal()" class="text-gray-500 hover:text-gray-900 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -305,23 +425,38 @@
             <div class="p-6 space-y-4">
                 <div id="modalScanSummary" class="p-3.5 rounded-xl border text-sm"></div>
 
-                <div class="grid grid-cols-2 gap-3 text-center">
-                    <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
-                        <div class="text-xs text-gray-500 font-medium">Mức độ tương đồng Trước vs Sau</div>
-                        <div id="similarityScoreText" class="text-2xl font-bold text-gray-900 mt-1">--%</div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Tên sản phẩm lưu vào tủ đồ</label>
+                        <input type="text" id="modalProductName" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg" placeholder="Nhập tên món đồ...">
                     </div>
-                    <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
-                        <div class="text-xs text-gray-500 font-medium">Trạng thái kết luận</div>
-                        <div id="duplicateVerdictText" class="text-sm font-bold mt-2">--</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Phân loại</label>
+                            <select id="modalProductCategory" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg">
+                                <option value="bottom">Quần / Váy (Bottom)</option>
+                                <option value="top">Áo / Khoác (Top)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Phong cách</label>
+                            <select id="modalProductStyle" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg">
+                                <option value="casual">Casual / Hằng ngày</option>
+                                <option value="smart_casual">Lịch sự / Công sở</option>
+                                <option value="streetwear">Streetwear</option>
+                                <option value="date">Tối giản / Hẹn hò</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-2">
-                    <button onclick="closeDuplicateModal()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                        Kiểm tra lại ảnh
+                    <button onclick="closeSaveWardrobeModal()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Hủy
                     </button>
-                    <button id="confirmSaveBtn" onclick="confirmSaveItem()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm">
-                        Xác nhận Lưu Mẫu
+                    <button onclick="confirmSaveToWardrobe()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        Lưu Vào Tủ Đồ
                     </button>
                 </div>
             </div>
@@ -355,7 +490,7 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-900 uppercase mb-1.5">Tên file xuất</label>
-                            <input type="text" id="exportFileName" value="jeans_3d_front_back" 
+                            <input type="text" id="exportFileName" value="outfit_3d_model" 
                                 class="w-full px-3 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600">
                         </div>
 
@@ -397,11 +532,126 @@
     <script>
         lucide.createIcons();
 
-        // State for Front & Back processed textures & saved wardrobe
+        // ==========================================
+        // STATE & PERSISTENT WARDROBE STORAGE
+        // ==========================================
+        const STORAGE_KEY = 'ai_fashion_3d_wardrobe_v1';
         let frontTextureCanvas = null;
         let backTextureCanvas = null;
-        let lastScanResult = null;
-        let savedItems = [];
+        let frontSegInfo = null;
+        let backSegInfo = null;
+        let showMaskOverlay = false;
+
+        // Riêng biệt texture cho Top & Bottom khi phối đồ từ tủ đồ
+        let activeTopFrontImg = null;
+        let activeTopBackImg = null;
+        let activeBottomFrontImg = null;
+        let activeBottomBackImg = null;
+
+        let wardrobeItems = [];
+        let currentWardrobeFilter = 'all';
+        let selectedTopItem = null;
+        let selectedBottomItem = null;
+
+        function loadWardrobeFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                wardrobeItems = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                wardrobeItems = [];
+            }
+            // Nếu tủ đồ trống lần đầu, nạp sẵn 2 mẫu mẫu cơ bản để người dùng có thể test AI phối đồ ngay
+            if (wardrobeItems.length === 0) {
+                wardrobeItems = [
+                    {
+                        id: 'sample_top_1',
+                        name: 'Áo Thun Trắng Cổ Tròn Basic',
+                        category: 'top',
+                        style: 'casual',
+                        color: '#f8fafc',
+                        material: 'cotton',
+                        frontDataUrl: createSampleGarmentDataUrl('top', '#f8fafc', 'Áo Thun Trắng'),
+                        backDataUrl: createSampleGarmentDataUrl('top', '#f1f5f9', 'Mặt Sau Áo'),
+                        productRatio: 46.5,
+                        bgRatio: 53.5
+                    },
+                    {
+                        id: 'sample_bottom_1',
+                        name: 'Quần Jeans Xanh Ống Suông',
+                        category: 'bottom',
+                        style: 'casual',
+                        color: '#5c7692',
+                        material: 'denim',
+                        frontDataUrl: createSampleGarmentDataUrl('bottom', '#5c7692', 'Jeans Trước'),
+                        backDataUrl: createSampleGarmentDataUrl('bottom', '#516a85', 'Jeans Sau'),
+                        productRatio: 48.2,
+                        bgRatio: 51.8
+                    }
+                ];
+                saveWardrobeToStorage();
+            }
+            updateWardrobeCounters();
+            renderWardrobeGrid();
+        }
+
+        function saveWardrobeToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobeItems));
+            } catch (e) {
+                console.warn('LocalStorage quota warning:', e);
+            }
+            updateWardrobeCounters();
+        }
+
+        function updateWardrobeCounters() {
+            document.getElementById('wardrobeNavCount').textContent = wardrobeItems.length;
+            const totalEl = document.getElementById('totalWardrobeItemsText');
+            if (totalEl) totalEl.textContent = wardrobeItems.length;
+        }
+
+        function createSampleGarmentDataUrl(cat, hex, label) {
+            const c = document.createElement('canvas');
+            c.width = 200; c.height = 200;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = hex;
+            if (cat === 'top') {
+                ctx.fillRect(55, 40, 90, 115);
+                ctx.fillRect(28, 40, 27, 45);
+                ctx.fillRect(145, 40, 27, 45);
+            } else {
+                ctx.fillRect(60, 25, 80, 42);
+                ctx.fillRect(60, 67, 36, 112);
+                ctx.fillRect(104, 67, 36, 112);
+            }
+            ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(60, 25, 80, 154);
+            return c.toDataURL('image/png');
+        }
+
+        // ==========================================
+        // WORKSPACE TABS (STUDIO vs TỦ ĐỒ & AI STYLIST)
+        // ==========================================
+        function switchWorkspaceTab(tab) {
+            const studioEl = document.getElementById('studioWorkspace');
+            const stylistEl = document.getElementById('stylistWorkspace');
+            const btnStudio = document.getElementById('tabBtnStudio');
+            const btnStylist = document.getElementById('tabBtnStylist');
+
+            if (tab === 'studio') {
+                studioEl.classList.remove('hidden');
+                stylistEl.classList.add('hidden');
+                btnStudio.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition";
+                btnStylist.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
+                onWindowResize();
+            } else {
+                studioEl.classList.add('hidden');
+                stylistEl.classList.remove('hidden');
+                btnStylist.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-purple-700 shadow-xs flex items-center gap-1.5 transition";
+                btnStudio.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
+                renderWardrobeGrid();
+            }
+        }
 
         // ==========================================
         // 1. THREE.JS HIGH-POLY STUDIO 3D ENGINE
@@ -460,9 +710,7 @@
             gridHelper.position.y = 0.002;
             scene.add(gridHelper);
 
-            applyGarmentModeUI('bottom_only');
-            buildSmoothGarmentModel();
-
+            handleGarmentTypeChange('bottom');
             window.addEventListener('resize', onWindowResize);
             animate();
         }
@@ -485,13 +733,6 @@
                 }
             }
 
-            const grad = ctx.createLinearGradient(0, 0, 512, 512);
-            grad.addColorStop(0, `rgba(255,255,255,${0.16 * drapeIntensity})`);
-            grad.addColorStop(0.5, `rgba(0,0,0,${0.14 * drapeIntensity})`);
-            grad.addColorStop(1, `rgba(255,255,255,${0.14 * drapeIntensity})`);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 512, 512);
-
             const tex = new THREE.CanvasTexture(canvas);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
@@ -499,8 +740,7 @@
             return tex;
         }
 
-        // Tạo texture kết hợp màu nền + ảnh mặt trước/sau đã căn tâm chuẩn
-        function buildSideMappedTexture(sideCanvas, fallbackHex, type, drapeVal) {
+        function buildSideMappedTexture(sourceDrawable, fallbackHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
             canvas.height = 512;
@@ -509,19 +749,17 @@
             ctx.fillStyle = fallbackHex;
             ctx.fillRect(0, 0, 512, 512);
 
-            // Subtle denim/fabric weave overlay
             ctx.fillStyle = 'rgba(255,255,255,0.04)';
             for (let y = 0; y < 512; y += 4) {
                 ctx.fillRect(0, y, 512, 1);
             }
 
-            if (sideCanvas) {
-                // Vẽ ảnh mặt trước hoặc mặt sau đã căn tâm vào trung tâm texture
+            if (sourceDrawable) {
                 const drawW = 340;
                 const drawH = 440;
                 const dx = (512 - drawW) / 2;
                 const dy = (512 - drawH) / 2;
-                ctx.drawImage(sideCanvas, dx, dy, drawW, drawH);
+                ctx.drawImage(sourceDrawable, dx, dy, drawW, drawH);
             }
 
             const texture = new THREE.CanvasTexture(canvas);
@@ -559,91 +797,101 @@
             const bottomColor = document.getElementById('bottomColorPicker').value;
             const topMatType = document.getElementById('topMaterialSelect').value;
             const bottomMatType = document.getElementById('bottomMaterialSelect').value;
+            const currentCat = document.getElementById('garmentTypeSelect').value;
 
             const bumpTexBottom = createFabricBumpTexture(bottomMatType, drapeVal);
             const bumpTexTop = createFabricBumpTexture(topMatType, drapeVal);
 
-            // Tạo vật liệu riêng cho mặt trước và mặt sau nếu có ảnh mặt sau
-            const frontTexBottom = buildSideMappedTexture(frontTextureCanvas, bottomColor, bottomMatType, drapeVal);
-            const backTexBottom = buildSideMappedTexture(backTextureCanvas || frontTextureCanvas, bottomColor, bottomMatType, drapeVal);
+            // Xác định nguồn ảnh mặt trước/sau cho Áo và Quần
+            const topFrontSrc = activeTopFrontImg || (currentCat === 'top' ? frontTextureCanvas : null);
+            const topBackSrc = activeTopBackImg || (currentCat === 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            const bottomFrontMat = new THREE.MeshStandardMaterial({
-                map: frontTexBottom,
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
-                metalness: 0.03,
-                bumpMap: bumpTexBottom,
-                bumpScale: 0.016 * drapeVal + 0.004
-            });
+            const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
+            const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            const bottomBackMat = new THREE.MeshStandardMaterial({
-                map: backTexBottom,
-                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
-                metalness: 0.03,
-                bumpMap: bumpTexBottom,
-                bumpScale: 0.016 * drapeVal + 0.004
-            });
-
-            // Top Mesh
+            // TOP MESH
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
-            const topMat = new THREE.MeshStandardMaterial({
-                color: new THREE.Color(topColor),
+            const topFrontMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(topFrontSrc, topColor),
+                roughness: topMatType === 'silk' ? 0.25 : 0.78,
+                metalness: 0.04,
+                bumpMap: bumpTexTop,
+                bumpScale: 0.014 * drapeVal + 0.003
+            });
+            const topBackMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(topBackSrc, topColor),
                 roughness: topMatType === 'silk' ? 0.25 : 0.78,
                 metalness: 0.04,
                 bumpMap: bumpTexTop,
                 bumpScale: 0.014 * drapeVal + 0.003
             });
 
-            const torso = new THREE.Mesh(createOrganicPart(0.23, 0.25, 0.56, 64, 48, 0.014 * drapeVal), topMat);
+            const torso = new THREE.Mesh(createOrganicPart(0.23, 0.25, 0.56, 64, 48, 0.014 * drapeVal), topFrontMat);
             torso.position.set(0, 1.32, 0);
             torso.castShadow = true;
             topMesh.add(torso);
 
+            const topFrontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54, 16, 20), topFrontMat);
+            topFrontPanel.position.set(0, 1.32, 0.172);
+            topMesh.add(topFrontPanel);
+
+            const topBackPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54, 16, 20), topBackMat);
+            topBackPanel.position.set(0, 1.32, -0.172);
+            topBackPanel.rotation.y = Math.PI;
+            topMesh.add(topBackPanel);
+
             [-1, 1].forEach(side => {
-                const sleeve = new THREE.Mesh(createOrganicPart(0.088, 0.078, 0.28, 36, 24, 0.01 * drapeVal), topMat);
+                const sleeve = new THREE.Mesh(createOrganicPart(0.088, 0.078, 0.28, 36, 24, 0.01 * drapeVal), topFrontMat);
                 sleeve.position.set(side * 0.285, 1.44, 0);
                 sleeve.rotation.z = side * 0.34;
                 sleeve.castShadow = true;
                 topMesh.add(sleeve);
             });
 
-            // Bottom Mesh (Sử dụng mặt trước ở phía +Z và mặt sau ở phía -Z)
+            // BOTTOM MESH
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
+            const bottomFrontMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(bottomFrontSrc, bottomColor),
+                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
+                metalness: 0.03,
+                bumpMap: bumpTexBottom,
+                bumpScale: 0.016 * drapeVal + 0.004
+            });
+            const bottomBackMat = new THREE.MeshStandardMaterial({
+                map: buildSideMappedTexture(bottomBackSrc, bottomColor),
+                roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
+                metalness: 0.03,
+                bumpMap: bumpTexBottom,
+                bumpScale: 0.016 * drapeVal + 0.004
+            });
 
-            // Hông & cạp quần
-            const pelvisGeo = createOrganicPart(0.24, 0.25, 0.24, 64, 24, 0.008 * drapeVal);
-            const pelvis = new THREE.Mesh(pelvisGeo, bottomFrontMat);
+            const pelvis = new THREE.Mesh(createOrganicPart(0.24, 0.25, 0.24, 64, 24, 0.008 * drapeVal), bottomFrontMat);
             pelvis.position.set(0, 0.96, 0);
             pelvis.castShadow = true;
             pelvis.receiveShadow = true;
             bottomMesh.add(pelvis);
 
-            // Hai ống quần suông rộng (dáng ống suông jeans chuẩn tâm trục X=0)
             [-1, 1].forEach(side => {
-                const legGeo = createOrganicPart(0.125, 0.122, 0.80, 48, 36, 0.014 * drapeVal);
-                const leg = new THREE.Mesh(legGeo, bottomFrontMat);
+                const leg = new THREE.Mesh(createOrganicPart(0.125, 0.122, 0.80, 48, 36, 0.014 * drapeVal), bottomFrontMat);
                 leg.position.set(side * 0.122, 0.50, 0);
                 leg.castShadow = true;
                 leg.receiveShadow = true;
                 bottomMesh.add(leg);
             });
 
-            // Tấm bản đồ chi tiết mặt trước (+Z) và mặt sau (-Z) căn giữa trục đối xứng
-            const frontPanelGeo = new THREE.PlaneGeometry(0.52, 1.02, 24, 36);
-            const frontPanel = new THREE.Mesh(frontPanelGeo, bottomFrontMat);
+            const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 1.02, 24, 36), bottomFrontMat);
             frontPanel.position.set(0, 0.54, 0.175);
             frontPanel.castShadow = true;
             bottomMesh.add(frontPanel);
 
-            const backPanelGeo = new THREE.PlaneGeometry(0.52, 1.02, 24, 36);
-            const backPanel = new THREE.Mesh(backPanelGeo, bottomBackMat);
+            const backPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 1.02, 24, 36), bottomBackMat);
             backPanel.position.set(0, 0.54, -0.175);
             backPanel.rotation.y = Math.PI;
             backPanel.castShadow = true;
             bottomMesh.add(backPanel);
 
-            // Giá treo gọn gàng
             mannequinGroup = new THREE.Group();
             const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 });
             const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.02, 48), standMat);
@@ -660,15 +908,15 @@
             scene.add(outfitGroup);
         }
 
-        function applyGarmentModeUI(mode) {
+        function handleGarmentTypeChange(mode) {
             const topToggle = document.getElementById('toggleTopLayer');
             const bottomToggle = document.getElementById('toggleBottomLayer');
-            if (mode === 'bottom_only') {
+            if (mode === 'bottom') {
                 topToggle.checked = false;
                 bottomToggle.checked = true;
                 camera.position.set(0, 1.05, 2.9);
                 controls.target.set(0, 0.62, 0);
-            } else if (mode === 'top_only') {
+            } else if (mode === 'top') {
                 topToggle.checked = true;
                 bottomToggle.checked = false;
                 camera.position.set(0, 1.45, 2.7);
@@ -683,10 +931,6 @@
             buildSmoothGarmentModel();
         }
 
-        document.getElementById('garmentTypeSelect').addEventListener('change', function(e) {
-            applyGarmentModeUI(e.target.value);
-        });
-
         function animate() {
             requestAnimationFrame(animate);
             if (autoRotate && outfitGroup) {
@@ -698,13 +942,14 @@
 
         function onWindowResize() {
             const container = document.getElementById('canvasContainer');
+            if (!container || !renderer) return;
             camera.aspect = container.clientWidth / container.clientHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(container.clientWidth, container.clientHeight);
         }
 
         // ==========================================
-        // 2. AUTO-CROP, NOISE FILTER & CENTER ALIGNMENT
+        // 2. AI PRODUCT vs BACKGROUND SEGMENTATION
         // ==========================================
         function handleSideUpload(event, side) {
             const file = event.target.files[0];
@@ -717,17 +962,23 @@
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    const alignedCanvas = extractCleanCenteredGarment(img);
+                    const seg = segmentProductVsBackground(img);
+                    const alignedCanvas = seg.cleanCanvas;
                     const targetCanvasId = side === 'front' ? 'frontProcessedCanvas' : 'backProcessedCanvas';
                     const previewCanvas = document.getElementById(targetCanvasId);
                     previewCanvas.width = alignedCanvas.width;
                     previewCanvas.height = alignedCanvas.height;
                     previewCanvas.getContext('2d').drawImage(alignedCanvas, 0, 0);
 
-                    if (side === 'front') frontTextureCanvas = alignedCanvas;
-                    else backTextureCanvas = alignedCanvas;
+                    if (side === 'front') {
+                        frontTextureCanvas = alignedCanvas;
+                        frontSegInfo = seg;
+                    } else {
+                        backTextureCanvas = alignedCanvas;
+                        backSegInfo = seg;
+                    }
 
-                    // Sample dominant garment color
+                    renderSegmentationStats();
                     sampleColorFromCanvas(alignedCanvas);
                     buildSmoothGarmentModel();
                 };
@@ -736,8 +987,7 @@
             reader.readAsDataURL(file);
         }
 
-        // Tự động xóa nền, loại bỏ vạch/nhiễu rời rạc ở rìa và căn giữa vật thể chính
-        function extractCleanCenteredGarment(img) {
+        function segmentProductVsBackground(img) {
             const w = 256;
             const h = 256;
             const workCanvas = document.createElement('canvas');
@@ -749,38 +999,69 @@
             const imgData = ctx.getImageData(0, 0, w, h);
             const data = imgData.data;
 
-            // Lấy màu nền trung bình từ các góc ảnh
-            const bgSamples = [
-                [data[0], data[1], data[2]],
-                [data[(w - 1) * 4], data[(w - 1) * 4 + 1], data[(w - 1) * 4 + 2]],
-                [data[((h - 1) * w) * 4], data[((h - 1) * w) * 4 + 1], data[((h - 1) * w) * 4 + 2]]
-            ];
-            const bgR = (bgSamples[0][0] + bgSamples[1][0] + bgSamples[2][0]) / 3;
-            const bgG = (bgSamples[0][1] + bgSamples[1][1] + bgSamples[2][1]) / 3;
-            const bgB = (bgSamples[0][2] + bgSamples[1][2] + bgSamples[2][2]) / 3;
+            let rSum = 0, gSum = 0, bSum = 0, borderCount = 0;
+            for (let x = 0; x < w; x++) {
+                for (const y of [0, 1, h - 2, h - 1]) {
+                    const idx = (y * w + x) * 4;
+                    rSum += data[idx]; gSum += data[idx + 1]; bSum += data[idx + 2];
+                    borderCount++;
+                }
+            }
+            for (let y = 2; y < h - 2; y++) {
+                for (const x of [0, 1, w - 2, w - 1]) {
+                    const idx = (y * w + x) * 4;
+                    rSum += data[idx]; gSum += data[idx + 1]; bSum += data[idx + 2];
+                    borderCount++;
+                }
+            }
+            const bgR = rSum / borderCount;
+            const bgG = gSum / borderCount;
+            const bgB = bSum / borderCount;
 
-            const mask = new Uint8Array(w * h);
+            const rawFg = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const i = y * w + x;
+                    const idx = i * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    const distBg = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
 
-            for (let i = 0; i < w * h; i++) {
-                const idx = i * 4;
-                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
-                // Loại bỏ nền trắng/xám gradient và nhiễu nhẹ
-                if (dist > 26) {
-                    mask[i] = 1;
-                } else {
-                    data[idx + 3] = 0;
+                    let localDiff = 0;
+                    if (x > 0) {
+                        const lIdx = i * 4 - 4;
+                        localDiff = Math.max(localDiff, Math.abs(r - data[lIdx]) + Math.abs(g - data[lIdx + 1]) + Math.abs(b - data[lIdx + 2]));
+                    }
+                    if (y > 0) {
+                        const uIdx = (i - w) * 4;
+                        localDiff = Math.max(localDiff, Math.abs(r - data[uIdx]) + Math.abs(g - data[uIdx + 1]) + Math.abs(b - data[uIdx + 2]));
+                    }
+
+                    if (distBg > 24 || localDiff > 42) {
+                        rawFg[i] = 1;
+                    }
                 }
             }
 
-            // Tìm vùng liên thông (Connected Components) lớn nhất để lọc bỏ các vạch nhiễu rời rạc bên rìa
+            const closedFg = new Uint8Array(w * h);
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    let ones = 0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            if (rawFg[(y + dy) * w + (x + dx)]) ones++;
+                        }
+                    }
+                    closedFg[y * w + x] = ones >= 4 ? 1 : 0;
+                }
+            }
+
             const visited = new Uint8Array(w * h);
             let bestComponent = [];
 
             for (let y = 0; y < h; y++) {
                 for (let x = 0; x < w; x++) {
                     const startIdx = y * w + x;
-                    if (mask[startIdx] === 1 && visited[startIdx] === 0) {
+                    if (closedFg[startIdx] === 1 && visited[startIdx] === 0) {
                         const comp = [];
                         const queue = [startIdx];
                         visited[startIdx] = 1;
@@ -790,7 +1071,6 @@
                             comp.push(curr);
                             const cx = curr % w;
                             const cy = Math.floor(curr / w);
-
                             const neighbors = [
                                 cy > 0 ? curr - w : -1,
                                 cy < h - 1 ? curr + w : -1,
@@ -798,7 +1078,7 @@
                                 cx < w - 1 ? curr + 1 : -1
                             ];
                             for (const n of neighbors) {
-                                if (n !== -1 && mask[n] === 1 && visited[n] === 0) {
+                                if (n !== -1 && closedFg[n] === 1 && visited[n] === 0) {
                                     visited[n] = 1;
                                     queue.push(n);
                                 }
@@ -812,10 +1092,10 @@
                 }
             }
 
-            const cleanMask = new Uint8Array(w * h);
+            const productMask = new Uint8Array(w * h);
             let minX = w, maxX = 0, minY = h, maxY = 0;
             for (const idx of bestComponent) {
-                cleanMask[idx] = 1;
+                productMask[idx] = 1;
                 const x = idx % w;
                 const y = Math.floor(idx / w);
                 if (x < minX) minX = x;
@@ -824,15 +1104,38 @@
                 if (y > maxY) maxY = y;
             }
 
-            // Xóa các điểm nhiễu ngoài vật thể chính
+            const cleanImgData = ctx.createImageData(w, h);
+            const mapCanvas = document.createElement('canvas');
+            mapCanvas.width = w;
+            mapCanvas.height = h;
+            const mapCtx = mapCanvas.getContext('2d');
+            const mapImgData = mapCtx.createImageData(w, h);
+
             for (let i = 0; i < w * h; i++) {
-                if (cleanMask[i] === 0) {
-                    data[i * 4 + 3] = 0;
+                const idx = i * 4;
+                if (productMask[i] === 1) {
+                    cleanImgData.data[idx] = data[idx];
+                    cleanImgData.data[idx + 1] = data[idx + 1];
+                    cleanImgData.data[idx + 2] = data[idx + 2];
+                    cleanImgData.data[idx + 3] = 255;
+
+                    mapImgData.data[idx] = 16;
+                    mapImgData.data[idx + 1] = 185;
+                    mapImgData.data[idx + 2] = 129;
+                    mapImgData.data[idx + 3] = 130;
+                } else {
+                    cleanImgData.data[idx + 3] = 0;
+
+                    mapImgData.data[idx] = 244;
+                    mapImgData.data[idx + 1] = 63;
+                    mapImgData.data[idx + 2] = 94;
+                    mapImgData.data[idx + 3] = 85;
                 }
             }
-            ctx.putImageData(imgData, 0, 0);
 
-            // Cắt sát vật thể chính và căn giữa hoàn hảo trên canvas 256x256
+            ctx.putImageData(cleanImgData, 0, 0);
+            mapCtx.putImageData(mapImgData, 0, 0);
+
             const outCanvas = document.createElement('canvas');
             outCanvas.width = w;
             outCanvas.height = h;
@@ -847,7 +1150,17 @@
             const destY = (h - destH) / 2;
 
             outCtx.drawImage(workCanvas, minX, minY, cropW, cropH, destX, destY, destW, destH);
-            return outCanvas;
+
+            const totalPixels = w * h;
+            const productRatio = Math.round((bestComponent.length / totalPixels) * 1000) / 10;
+            const bgRatio = Math.round(((totalPixels - bestComponent.length) / totalPixels) * 1000) / 10;
+
+            return {
+                cleanCanvas: outCanvas,
+                maskCanvas: mapCanvas,
+                productRatio,
+                bgRatio
+            };
         }
 
         function sampleColorFromCanvas(canvas) {
@@ -862,112 +1175,299 @@
             if (count > 20) {
                 const hex = '#' + [rSum / count, gSum / count, bSum / count]
                     .map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-                document.getElementById('bottomColorPicker').value = hex;
+                const cat = document.getElementById('garmentTypeSelect').value;
+                if (cat === 'top') document.getElementById('topColorPicker').value = hex;
+                else document.getElementById('bottomColorPicker').value = hex;
+            }
+        }
+
+        function renderSegmentationStats() {
+            const el = document.getElementById('segStatsText');
+            const parts = [];
+            if (frontSegInfo) {
+                parts.push(`Trước: <span class="text-emerald-700 font-semibold">${frontSegInfo.productRatio}% SP</span> / <span class="text-rose-600 font-semibold">${frontSegInfo.bgRatio}% nền</span>`);
+            }
+            if (backSegInfo) {
+                parts.push(`Sau: <span class="text-emerald-700 font-semibold">${backSegInfo.productRatio}% SP</span> / <span class="text-rose-600 font-semibold">${backSegInfo.bgRatio}% nền</span>`);
+            }
+            el.innerHTML = parts.length ? parts.join(' • ') : 'Chưa có ảnh phân tích.';
+        }
+
+        function toggleMaskOverlay() {
+            showMaskOverlay = !showMaskOverlay;
+            if (frontSegInfo) {
+                const c = document.getElementById('frontProcessedCanvas');
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, c.width, c.height);
+                ctx.drawImage(frontSegInfo.cleanCanvas, 0, 0);
+                if (showMaskOverlay) ctx.drawImage(frontSegInfo.maskCanvas, 0, 0);
+            }
+            if (backSegInfo) {
+                const c = document.getElementById('backProcessedCanvas');
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, c.width, c.height);
+                ctx.drawImage(backSegInfo.cleanCanvas, 0, 0);
+                if (showMaskOverlay) ctx.drawImage(backSegInfo.maskCanvas, 0, 0);
             }
         }
 
         // ==========================================
-        // 3. AI SCAN DUPLICATE FRONT vs BACK ON SAVE
+        // 3. LƯU TỪNG SẢN PHẨM VÀO TỦ ĐỒ
         // ==========================================
-        function computeSimilarity(canvasA, canvasB) {
-            const ctxA = canvasA.getContext('2d');
-            const ctxB = canvasB.getContext('2d');
-            const w = 64, h = 64;
-
-            const tempA = document.createElement('canvas');
-            tempA.width = w; tempA.height = h;
-            tempA.getContext('2d').drawImage(canvasA, 0, 0, w, h);
-
-            const tempB = document.createElement('canvas');
-            tempB.width = w; tempB.height = h;
-            tempB.getContext('2d').drawImage(canvasB, 0, 0, w, h);
-
-            const dataA = tempA.getContext('2d').getImageData(0, 0, w, h).data;
-            const dataB = tempB.getContext('2d').getImageData(0, 0, w, h).data;
-
-            let totalDiff = 0;
-            let samples = 0;
-
-            for (let i = 0; i < dataA.length; i += 4) {
-                if (dataA[i + 3] > 50 || dataB[i + 3] > 50) {
-                    const dr = Math.abs(dataA[i] - dataB[i]) / 255;
-                    const dg = Math.abs(dataA[i + 1] - dataB[i + 1]) / 255;
-                    const db = Math.abs(dataA[i + 2] - dataB[i + 2]) / 255;
-                    const da = Math.abs(dataA[i + 3] - dataB[i + 3]) / 255;
-                    totalDiff += (dr + dg + db + da) / 4;
-                    samples++;
-                }
-            }
-
-            if (samples === 0) return 0;
-            const similarity = Math.max(0, Math.min(100, (1 - totalDiff / samples) * 100));
-            return Math.round(similarity * 10) / 10;
-        }
-
-        function saveAndInspectFrontBack() {
-            const modal = document.getElementById('duplicateCheckModal');
+        function openSaveToWardrobeModal() {
+            const modal = document.getElementById('saveWardrobeModal');
             const summaryEl = document.getElementById('modalScanSummary');
-            const scoreEl = document.getElementById('similarityScoreText');
-            const verdictEl = document.getElementById('duplicateVerdictText');
-            const bannerEl = document.getElementById('duplicateScanBanner');
+            const cat = document.getElementById('garmentTypeSelect').value === 'top' ? 'top' : 'bottom';
+            const rawName = document.getElementById('productNameInput').value.trim() || document.getElementById('promptInput').value.trim();
+
+            document.getElementById('modalProductCategory').value = cat;
+            document.getElementById('modalProductName').value = rawName || (cat === 'top' ? `Áo Thiết Kế #${wardrobeItems.length + 1}` : `Quần/Váy Thiết Kế #${wardrobeItems.length + 1}`);
+
+            if (frontSegInfo || backSegInfo) {
+                const fText = frontSegInfo ? `Mặt trước: <b>${frontSegInfo.productRatio}% sản phẩm</b> (loại <b>${frontSegInfo.bgRatio}%</b> phông nền)` : '';
+                const bText = backSegInfo ? `Mặt sau: <b>${backSegInfo.productRatio}% sản phẩm</b> (loại <b>${backSegInfo.bgRatio}%</b> phông nền)` : '';
+                summaryEl.className = "p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-950";
+                summaryEl.innerHTML = `<strong>AI đã quét tách vùng sản phẩm khỏi phông nền:</strong><br>${[fText, bText].filter(Boolean).join('<br>')}`;
+            } else {
+                summaryEl.className = "p-3.5 rounded-xl border bg-blue-50 border-blue-200 text-blue-950";
+                summaryEl.innerHTML = `<strong>Lưu mẫu 3D cơ bản:</strong> Bạn chưa tải ảnh 2D, hệ thống sẽ lưu màu sắc và chất liệu 3D hiện tại vào tủ đồ.`;
+            }
 
             modal.classList.remove('hidden');
-            bannerEl.classList.remove('hidden');
+        }
 
-            if (!frontTextureCanvas || !backTextureCanvas) {
-                scoreEl.textContent = "Thiếu ảnh";
-                verdictEl.innerHTML = `<span class="text-amber-700">Chưa đủ 2 mặt</span>`;
-                summaryEl.className = "p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900";
-                summaryEl.innerHTML = "<strong>Lưu ý:</strong> Bạn mới tải 1 mặt hoặc chưa tải đủ cả <strong>Mặt trước</strong> và <strong>Mặt sau</strong> để AI đối chiếu trùng lặp.";
-                lastScanResult = { isDuplicate: false, similarity: 0, status: "incomplete" };
+        function closeSaveWardrobeModal() {
+            document.getElementById('saveWardrobeModal').classList.add('hidden');
+        }
+
+        function confirmSaveToWardrobe() {
+            const name = document.getElementById('modalProductName').value.trim() || `Sản phẩm #${wardrobeItems.length + 1}`;
+            const category = document.getElementById('modalProductCategory').value;
+            const style = document.getElementById('modalProductStyle').value;
+            const color = category === 'top' ? document.getElementById('topColorPicker').value : document.getElementById('bottomColorPicker').value;
+            const material = category === 'top' ? document.getElementById('topMaterialSelect').value : document.getElementById('bottomMaterialSelect').value;
+
+            const frontDataUrl = frontTextureCanvas ? frontTextureCanvas.toDataURL('image/png') : createSampleGarmentDataUrl(category, color, name);
+            const backDataUrl = backTextureCanvas ? backTextureCanvas.toDataURL('image/png') : frontDataUrl;
+
+            const newItem = {
+                id: 'item_' + Date.now(),
+                name,
+                category,
+                style,
+                color,
+                material,
+                frontDataUrl,
+                backDataUrl,
+                productRatio: frontSegInfo ? frontSegInfo.productRatio : 50,
+                bgRatio: frontSegInfo ? frontSegInfo.bgRatio : 50
+            };
+
+            wardrobeItems.unshift(newItem);
+            saveWardrobeToStorage();
+            closeSaveWardrobeModal();
+            switchWorkspaceTab('stylist');
+        }
+
+        // ==========================================
+        // 4. TỦ ĐỒ & AI KẾT HỢP OUTFIT STYLIST
+        // ==========================================
+        function filterWardrobe(filter) {
+            currentWardrobeFilter = filter;
+            document.getElementById('filterAllBtn').className = filter === 'all' ? "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-white" : "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200";
+            document.getElementById('filterTopBtn').className = filter === 'top' ? "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-white" : "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200";
+            document.getElementById('filterBottomBtn').className = filter === 'bottom' ? "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-white" : "px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200";
+            renderWardrobeGrid();
+        }
+
+        function renderWardrobeGrid() {
+            const grid = document.getElementById('wardrobeGridContainer');
+            const filtered = currentWardrobeFilter === 'all'
+                ? wardrobeItems
+                : wardrobeItems.filter(it => it.category === currentWardrobeFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-2 text-center py-10 text-sm text-gray-500">Chưa có sản phẩm nào trong mục này. Hãy lưu sản phẩm từ Studio!</div>`;
                 return;
             }
 
-            const sim = computeSimilarity(frontTextureCanvas, backTextureCanvas);
-            // Ngưỡng >= 82% xem như ảnh mặt sau bị gửi trùng mặt trước
-            const isDuplicate = sim >= 82;
+            grid.innerHTML = filtered.map(item => {
+                const isSelected = (selectedTopItem && selectedTopItem.id === item.id) || (selectedBottomItem && selectedBottomItem.id === item.id);
+                const catBadge = item.category === 'top'
+                    ? `<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded">ÁO (TOP)</span>`
+                    : `<span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded">QUẦN / VÁY</span>`;
 
-            scoreEl.textContent = `${sim}%`;
+                return `
+                    <div class="border ${isSelected ? 'border-purple-600 ring-2 ring-purple-100 bg-purple-50/30' : 'border-gray-200 bg-white'} rounded-xl p-3 flex gap-3 items-center transition hover:shadow-sm">
+                        <div class="w-20 h-24 rounded-lg checkerboard border border-gray-200 shrink-0 overflow-hidden flex items-center justify-center">
+                            <img src="${item.frontDataUrl}" alt="${item.name}" class="max-w-full max-h-full object-contain">
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                ${catBadge}
+                                <button onclick="deleteWardrobeItem('${item.id}')" title="Xóa khỏi tủ đồ" class="text-gray-400 hover:text-rose-600 p-0.5">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="font-bold text-xs text-gray-900 truncate">${item.name}</div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-gray-500">
+                                <span class="w-3 h-3 rounded-full border border-gray-300 inline-block" style="background:${item.color}"></span>
+                                <span>SP: ${item.productRatio}% • ${item.material}</span>
+                            </div>
+                            <button onclick="selectItemForOutfit('${item.id}')" class="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold ${isSelected ? 'bg-purple-600 text-white' : 'bg-gray-100 hover:bg-purple-100 text-gray-900 hover:text-purple-800'} transition">
+                                ${isSelected ? '✓ Đang chọn phối' : '+ Chọn phối outfit'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
 
-            if (isDuplicate) {
-                verdictEl.innerHTML = `<span class="text-rose-600">PHÁT HIỆN TRÙNG MẶT</span>`;
-                summaryEl.className = "p-3.5 rounded-xl border bg-rose-50 border-rose-200 text-rose-900";
-                summaryEl.innerHTML = `<strong>Cảnh báo trùng ảnh:</strong> AI quét thấy mặt sau có độ tương đồng <strong>${sim}%</strong> với mặt trước (khả năng cao bạn tải nhầm cùng một mặt hình).`;
-                bannerEl.className = "rounded-lg p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800";
-                bannerEl.innerHTML = `⚠️ <strong>AI quét:</strong> Mặt trước & mặt sau giống nhau <strong>${sim}%</strong> (có thể bị trùng).`;
+        function deleteWardrobeItem(id) {
+            wardrobeItems = wardrobeItems.filter(i => i.id !== id);
+            if (selectedTopItem && selectedTopItem.id === id) selectedTopItem = null;
+            if (selectedBottomItem && selectedBottomItem.id === id) selectedBottomItem = null;
+            saveWardrobeToStorage();
+            renderWardrobeGrid();
+            updateOutfitSlotsUI();
+        }
+
+        function selectItemForOutfit(id) {
+            const item = wardrobeItems.find(i => i.id === id);
+            if (!item) return;
+            if (item.category === 'top') selectedTopItem = item;
+            else selectedBottomItem = item;
+            updateOutfitSlotsUI();
+            renderWardrobeGrid();
+        }
+
+        function updateOutfitSlotsUI() {
+            const topPrev = document.getElementById('selectedTopSlotPreview');
+            const topName = document.getElementById('selectedTopSlotName');
+            if (selectedTopItem) {
+                topPrev.innerHTML = `<img src="${selectedTopItem.frontDataUrl}" class="max-h-full max-w-full object-contain">`;
+                topName.textContent = selectedTopItem.name;
             } else {
-                verdictEl.innerHTML = `<span class="text-emerald-600">KHÁC BIỆT RÕ (HỢP LỆ)</span>`;
-                summaryEl.className = "p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900";
-                summaryEl.innerHTML = `<strong>AI xác nhận hợp lệ:</strong> Mặt trước và mặt sau khác nhau rõ rệt (độ giống nhau chỉ <strong>${sim}%</strong>) — đúng cấu trúc 2 mặt trước/sau.`;
-                bannerEl.className = "rounded-lg p-2.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800";
-                bannerEl.innerHTML = `✅ <strong>AI quét:</strong> Mặt trước & sau phân biệt rõ (giống <strong>${sim}%</strong>).`;
+                topPrev.innerHTML = `<span class="text-xs text-gray-400 px-2">Chưa chọn áo</span>`;
+                topName.textContent = '--';
             }
 
-            lastScanResult = { isDuplicate, similarity: sim, status: "checked" };
+            const botPrev = document.getElementById('selectedBottomSlotPreview');
+            const botName = document.getElementById('selectedBottomSlotName');
+            if (selectedBottomItem) {
+                botPrev.innerHTML = `<img src="${selectedBottomItem.frontDataUrl}" class="max-h-full max-w-full object-contain">`;
+                botName.textContent = selectedBottomItem.name;
+            } else {
+                botPrev.innerHTML = `<span class="text-xs text-gray-400 px-2">Chưa chọn quần</span>`;
+                botName.textContent = '--';
+            }
         }
 
-        function confirmSaveItem() {
-            savedItems.push({
-                id: Date.now(),
-                prompt: document.getElementById('promptInput').value,
-                scan: lastScanResult,
-                color: document.getElementById('bottomColorPicker').value
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            return {
+                r: parseInt(clean.substring(0, 2), 16) || 128,
+                g: parseInt(clean.substring(2, 4), 16) || 128,
+                b: parseInt(clean.substring(4, 6), 16) || 128
+            };
+        }
+
+        function runAIOutfitCombiner() {
+            const tops = wardrobeItems.filter(i => i.category === 'top');
+            const bottoms = wardrobeItems.filter(i => i.category === 'bottom');
+            const occasion = document.getElementById('occasionSelect').value;
+
+            if (tops.length === 0 || bottoms.length === 0) {
+                document.getElementById('aiStylistAdviceText').innerHTML =
+                    `Tủ đồ của bạn cần có ít nhất <strong>1 Áo (Top)</strong> và <strong>1 Quần/Váy (Bottom)</strong> để AI ghép bộ. Hãy lưu thêm món còn thiếu ở tab Studio nhé!`;
+                return;
+            }
+
+            // Chấm điểm tương phản sáng/tối & hài hòa màu sắc giữa các cặp Áo + Quần trong tủ đồ
+            let bestPair = { top: tops[0], bottom: bottoms[0], score: 75 };
+            let candidates = [];
+
+            for (const t of tops) {
+                for (const b of bottoms) {
+                    const c1 = hexToRgb(t.color);
+                    const c2 = hexToRgb(b.color);
+                    const lum1 = (0.299 * c1.r + 0.587 * c1.g + 0.114 * c1.b);
+                    const lum2 = (0.299 * c2.r + 0.587 * c2.g + 0.114 * c2.b);
+                    const contrast = Math.abs(lum1 - lum2);
+
+                    let score = 70 + Math.min(22, Math.round(contrast / 10));
+                    if (t.style === occasion) score += 4;
+                    if (b.style === occasion) score += 4;
+                    score = Math.min(99, score);
+                    candidates.push({ top: t, bottom: b, score });
+                }
+            }
+
+            // Sắp xếp điểm cao nhất và xoay vòng nhẹ nếu bấm lại nhiều lần
+            candidates.sort((a, b) => b.score - a.score);
+            const topPickIdx = Math.floor(Math.random() * Math.min(2, candidates.length));
+            bestPair = candidates[topPickIdx];
+
+            selectedTopItem = bestPair.top;
+            selectedBottomItem = bestPair.bottom;
+
+            updateOutfitSlotsUI();
+            renderWardrobeGrid();
+
+            document.getElementById('harmonyScoreBadge').textContent = `Hợp màu ${bestPair.score}%`;
+            document.getElementById('aiStylistAdviceText').innerHTML =
+                `AI đề xuất kết hợp <strong>"${bestPair.top.name}"</strong> cùng <strong>"${bestPair.bottom.name}"</strong>. Độ cân bằng sắc độ giữa phần thân trên và thân dưới đạt <strong>${bestPair.score}%</strong>, tôn dáng và giữ rõ chi tiết từng sản phẩm.`;
+        }
+
+        function applyOutfitTo3DStudio() {
+            if (!selectedTopItem && !selectedBottomItem) {
+                runAIOutfitCombiner();
+            }
+
+            const promises = [];
+
+            if (selectedTopItem) {
+                document.getElementById('topColorPicker').value = selectedTopItem.color;
+                document.getElementById('topMaterialSelect').value = selectedTopItem.material || 'cotton';
+                document.getElementById('toggleTopLayer').checked = true;
+                promises.push(loadImageAsync(selectedTopItem.frontDataUrl).then(img => { activeTopFrontImg = img; }));
+                promises.push(loadImageAsync(selectedTopItem.backDataUrl || selectedTopItem.frontDataUrl).then(img => { activeTopBackImg = img; }));
+            }
+
+            if (selectedBottomItem) {
+                document.getElementById('bottomColorPicker').value = selectedBottomItem.color;
+                document.getElementById('bottomMaterialSelect').value = selectedBottomItem.material || 'denim';
+                document.getElementById('toggleBottomLayer').checked = true;
+                promises.push(loadImageAsync(selectedBottomItem.frontDataUrl).then(img => { activeBottomFrontImg = img; }));
+                promises.push(loadImageAsync(selectedBottomItem.backDataUrl || selectedBottomItem.frontDataUrl).then(img => { activeBottomBackImg = img; }));
+            }
+
+            if (selectedTopItem && selectedBottomItem) {
+                document.getElementById('garmentTypeSelect').value = 'full_set';
+            }
+
+            Promise.all(promises).then(() => {
+                switchWorkspaceTab('studio');
+                camera.position.set(0, 1.25, 3.6);
+                controls.target.set(0, 1.0, 0);
+                controls.update();
+                buildSmoothGarmentModel();
             });
-            document.getElementById('savedCountBadge').innerHTML = `Đã lưu: <strong>${savedItems.length}</strong> mẫu`;
-            closeDuplicateModal();
         }
 
-        function closeDuplicateModal() {
-            document.getElementById('duplicateCheckModal').classList.add('hidden');
+        function loadImageAsync(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
         }
 
         // ==========================================
-        // 4. VIEWPORT, BACKGROUND & EXPORT CONTROLS
+        // 5. VIEWPORT, BACKGROUND & EXPORT CONTROLS
         // ==========================================
-        function update3DFromAnalysis() {
-            buildSmoothGarmentModel();
-        }
-
         function updateFabricDetails(val) {
             const label = document.getElementById('smoothValue');
             if (val > 65) label.textContent = 'Cao (Smooth PBR)';
@@ -1024,13 +1524,13 @@
 
             if (view === 'front') {
                 outfitGroup.rotation.y = 0;
-                camera.position.set(0, 1.05, 2.9);
+                camera.position.set(0, 1.15, 3.1);
             } else if (view === 'back') {
                 outfitGroup.rotation.y = Math.PI;
-                camera.position.set(0, 1.05, 2.9);
+                camera.position.set(0, 1.15, 3.1);
             } else if (view === 'threeQuarter') {
                 outfitGroup.rotation.y = 0.55;
-                camera.position.set(1.5, 1.2, 2.6);
+                camera.position.set(1.5, 1.2, 2.8);
             }
             controls.update();
         }
@@ -1064,7 +1564,7 @@
         }
 
         function execute3DExport() {
-            const fileName = document.getElementById('exportFileName').value.trim() || 'jeans_3d_model';
+            const fileName = document.getElementById('exportFileName').value.trim() || 'outfit_3d_model';
             const format = document.querySelector('input[name="exportFormat"]:checked').value;
 
             const exportGroup = new THREE.Group();
@@ -1093,7 +1593,10 @@
             document.body.removeChild(link);
         }
 
-        window.onload = init3DScene;
+        window.onload = function() {
+            init3DScene();
+            loadWardrobeFromStorage();
+        };
     </script>
 </body>
 </html>
