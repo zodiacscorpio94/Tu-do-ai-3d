@@ -962,69 +962,38 @@
             buildSmoothGarmentModel();
         }
 
-        function buildVisionMappedGarmentTexture(frontSeg, backSeg, fallbackFrontDrawable, fallbackBackDrawable, fallbackHex, legHalf = null) {
+        function buildVisionMappedGarmentTexture(frontSeg, backSeg, fallbackFrontDrawable, fallbackBackDrawable, fallbackHex) {
             const canvas = document.createElement('canvas');
             canvas.width = 1024;
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
 
-            // Fill entire canvas with dominant sampled fabric color so side seams are 100% seamless
-            ctx.fillStyle = fallbackHex;
+            // Fill full canvas with dominant fabric color so there are zero grey/untextured gaps
+            ctx.fillStyle = fallbackHex || '#5b7694';
             ctx.fillRect(0, 0, 1024, 512);
 
-            // Subtle twill/weave micro-grain across the whole wrap
-            ctx.fillStyle = 'rgba(255,255,255,0.025)';
+            // Subtle woven fabric grain across entire texture
+            ctx.fillStyle = 'rgba(255,255,255,0.03)';
             for (let y = 0; y < 512; y += 3) {
                 ctx.fillRect(0, y, 1024, 1);
             }
 
-            // CRITICAL THREE.JS CYLINDER UV MAPPING:
-            // In Three.js CylinderGeometry, vertices use x = r*sin(theta), z = r*cos(theta), u = theta/(2*PI):
-            //   u = 0.0 & u = 1.0  -> +Z (FRONT center!)
-            //   u = 0.25           -> +X (Right side)
-            //   u = 0.50           -> -Z (BACK center!)
-            //   u = 0.75           -> -X (Left side)
-            const drawPanelAtU = (seg, fallbackImg, centerU, panelW, isBackPanel) => {
-                const src = (seg && seg.tightProductCanvas) ? seg.tightProductCanvas : fallbackImg;
-                if (!src) return;
-                const sw = src.width || 512;
-                const sh = src.height || 512;
+            const fSrc = (frontSeg && frontSeg.tightProductCanvas) ? frontSeg.tightProductCanvas : (fallbackFrontDrawable || fallbackBackDrawable);
+            const bSrc = (backSeg && backSeg.tightProductCanvas) ? backSeg.tightProductCanvas : (fallbackBackDrawable || fallbackFrontDrawable);
 
-                let sx = 0, sWidth = sw;
-                if (legHalf === 'left' || legHalf === 'right') {
-                    // Viewer's left on front is wearer's right; on back view it mirrors
-                    const effectiveHalf = isBackPanel ? (legHalf === 'left' ? 'right' : 'left') : legHalf;
-                    const spineNorm = (seg && seg.cropBounds && seg.cropBounds.spineX) ? seg.cropBounds.spineX : 0.5;
-                    if (effectiveHalf === 'left') {
-                        sx = 0;
-                        sWidth = Math.max(12, sw * Math.min(0.56, spineNorm + 0.02));
-                    } else {
-                        sx = Math.max(0, sw * Math.max(0.44, spineNorm - 0.02));
-                        sWidth = sw - sx;
-                    }
-                }
+            // In Three.js CylinderGeometry:
+            //   u = 0.0 & u = 1.0 -> +Z (FRONT center)
+            //   u = 0.50          -> -Z (BACK center)
+            // Draw FRONT image spanning symmetrically around u=0.0 (i.e. right edge 0..256 and left edge 768..1024)
+            if (fSrc) {
+                ctx.drawImage(fSrc, 0, 0, fSrc.width || 512, fSrc.height || 512, 768, 0, 256, 512);
+                ctx.drawImage(fSrc, 0, 0, fSrc.width || 512, fSrc.height || 512, 0, 0, 256, 512);
+            }
 
-                // Draw wrapped across u = 0 / u = 1 seam cleanly if centerU === 0
-                const drawAt = (uPos) => {
-                    const destX = Math.round(1024 * uPos - panelW / 2);
-                    ctx.drawImage(src, sx, 0, sWidth, sh, destX, 0, panelW, 512);
-                };
-
-                if (centerU === 0) {
-                    drawAt(0.0);
-                    drawAt(1.0);
-                } else {
-                    drawAt(centerU);
-                }
-            };
-
-            const fSrc = fallbackFrontDrawable || fallbackBackDrawable;
-            const bSrc = fallbackBackDrawable || fallbackFrontDrawable;
-
-            // Front centered directly on +Z (u = 0.0 and u = 1.0), spanning 490px (~172 deg)
-            drawPanelAtU(frontSeg, fSrc, 0.0, 490, false);
-            // Back centered directly on -Z (u = 0.50), spanning 490px (~172 deg)
-            drawPanelAtU(backSeg || frontSeg, bSrc, 0.50, 490, true);
+            // Draw BACK image spanning symmetrically around u=0.50 (i.e. 256..768)
+            if (bSrc) {
+                ctx.drawImage(bSrc, 0, 0, bSrc.width || 512, bSrc.height || 512, 256, 0, 512, 512);
+            }
 
             const texture = new THREE.CanvasTexture(canvas);
             texture.wrapS = THREE.RepeatWrapping;
@@ -1032,6 +1001,93 @@
             texture.anisotropy = 8;
             texture.needsUpdate = true;
             return texture;
+        }
+
+        function createPantsDetailSubmeshes(pantsMat, trimMat, opts) {
+            const group = new THREE.Group();
+            const { totalH, baseY, waistHalfW, hipDepthZ, waistBandH, hasBeltLoops, hasFrontFly, hasPockets, legCut } = opts;
+            const topY = baseY + totalH;
+
+            // 1. Cạp quần (Waistband) with subtle relief/stitching
+            const waistBand = new THREE.Mesh(
+                new THREE.CylinderGeometry(waistHalfW * 0.98, waistHalfW * 1.02, waistBandH, 64, 1, false),
+                pantsMat
+            );
+            waistBand.scale.z = hipDepthZ / (waistHalfW || 0.18);
+            waistBand.position.set(0, topY - waistBandH * 0.45, 0);
+            waistBand.castShadow = true;
+            group.add(waistBand);
+
+            // Cúc quần / Khuy cài phía trước cạp
+            const buttonMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.011, 0.011, 0.008, 20),
+                trimMat
+            );
+            buttonMesh.rotation.x = Math.PI / 2;
+            buttonMesh.position.set(0.022, topY - waistBandH * 0.45, hipDepthZ * 1.03);
+            group.add(buttonMesh);
+
+            // 2. Đỉa quần (Belt loops) quanh cạp
+            if (hasBeltLoops) {
+                const loopAngles = [-0.75, -0.35, 0.35, 0.75, 2.35, -2.35];
+                loopAngles.forEach(ang => {
+                    const loop = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.014, waistBandH * 0.96, 0.016),
+                        pantsMat
+                    );
+                    loop.position.set(
+                        Math.sin(ang) * waistHalfW * 0.99,
+                        topY - waistBandH * 0.48,
+                        Math.cos(ang) * hipDepthZ * 0.99
+                    );
+                    loop.rotation.y = ang;
+                    group.add(loop);
+                });
+            }
+
+            // 3. Khóa kéo / Nẹp cúc trước (Front Fly)
+            if (hasFrontFly) {
+                const flyH = Math.min(0.18, totalH * 0.20);
+                const fly = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.032, flyH, 0.008),
+                    pantsMat
+                );
+                fly.position.set(0.012, topY - waistBandH - flyH * 0.48, hipDepthZ * 0.94);
+                group.add(fly);
+            }
+
+            // 4. Túi chéo / túi sườn 2 bên
+            if (hasPockets) {
+                [-1, 1].forEach(side => {
+                    const pocket = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.055, 0.11, 0.01),
+                        pantsMat
+                    );
+                    pocket.position.set(
+                        side * waistHalfW * 0.74,
+                        topY - waistBandH - 0.065,
+                        hipDepthZ * 0.72
+                    );
+                    pocket.rotation.z = side * -0.22;
+                    group.add(pocket);
+                });
+            }
+
+            // 5. Gấu quần (Hem cuff) cho quần dài / ống suông / ống rộng
+            if (legCut !== 'shorts') {
+                const hemR = legCut === 'wide_pants' ? 0.105 : (legCut === 'slim_pants' ? 0.072 : 0.086);
+                [-1, 1].forEach(side => {
+                    const cuff = new THREE.Mesh(
+                        new THREE.CylinderGeometry(hemR * 1.01, hemR * 1.02, 0.022, 40, 1, true),
+                        pantsMat
+                    );
+                    cuff.scale.z = 0.76;
+                    cuff.position.set(side * (waistHalfW * 0.54), baseY + 0.012, 0);
+                    group.add(cuff);
+                });
+            }
+
+            return group;
         }
 
         function buildSmoothGarmentModel() {
@@ -1178,8 +1234,8 @@
             });
 
             // =========================================================
-            // 2. LOWER GARMENT (BOTTOM) - Tailored Anatomical Pants/Skirt
-            //    Slim realistic hip-to-hem proportions, zero barrel bulge!
+            // 2. LOWER GARMENT (BOTTOM) - Seamless 3D Pants with Cạp,
+            //    Đỉa, Cúc/Khóa, Túi & Ống Quần Chuẩn Phom
             // =========================================================
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
@@ -1189,16 +1245,22 @@
             const botBump = (currentCat !== 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.0085 * drapeVal + 0.002);
 
             const activeBotSeg = botSegF || botSegB;
+            const pantsMainMat = new THREE.MeshStandardMaterial({
+                map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor),
+                roughness: botRough,
+                metalness: botMetal,
+                bumpMap: bumpTexBottom,
+                bumpScale: botBump * (activeSeg && activeSeg.reliefCanvas ? 1.35 : 1.0),
+                side: THREE.DoubleSide
+            });
+
+            const buttonTrimMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                roughness: 0.35,
+                metalness: 0.78
+            });
 
             if (bottomSubtype === 'skirt') {
-                const skirtMat = new THREE.MeshStandardMaterial({
-                    map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor),
-                    roughness: botRough,
-                    metalness: botMetal,
-                    bumpMap: bumpTexBottom,
-                    bumpScale: botBump,
-                    side: THREE.DoubleSide
-                });
                 const skirtH = 0.62, skirtY = 0.76;
                 const skirtGeo = new THREE.CylinderGeometry(0.175, 0.28, skirtH, 96, 56, false);
                 const skPos = skirtGeo.attributes.position;
@@ -1218,109 +1280,109 @@
                     skPos.setXYZ(i, skV.x, skV.y, skV.z);
                 }
                 skirtGeo.computeVertexNormals();
-                const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
+                const skirtMesh = new THREE.Mesh(skirtGeo, pantsMainMat);
                 skirtMesh.castShadow = true;
                 skirtMesh.receiveShadow = true;
                 bottomMesh.add(skirtMesh);
             } else {
                 let subLegMult = 1.0;
                 let hemFlareMult = 1.0;
-                let totalH = 1.06;
+                let totalH = 1.04;
                 let baseY = 0.02;
 
                 if (bottomSubtype === 'wide_pants') {
-                    subLegMult = 1.15;
-                    hemFlareMult = 1.12;
+                    subLegMult = 1.16;
+                    hemFlareMult = 1.14;
                 } else if (bottomSubtype === 'slim_pants') {
-                    subLegMult = 0.86;
-                    hemFlareMult = 0.84;
+                    subLegMult = 0.85;
+                    hemFlareMult = 0.82;
                 } else if (bottomSubtype === 'shorts') {
-                    subLegMult = 1.04;
+                    subLegMult = 1.05;
                     hemFlareMult = 1.02;
-                    totalH = 0.52;
+                    totalH = 0.50;
                     baseY = 0.56;
                 }
 
-                // Realistic garment width (waist half-width ~ 0.185m, leg radius ~ 0.088m)
-                const waistHalfW = 0.182 * (0.94 + 0.06 * subLegMult);
+                const waistHalfW = 0.185 * (0.95 + 0.05 * subLegMult);
                 const photoCrotch = (activeBotSeg && activeBotSeg.crotchRatio) ? activeBotSeg.crotchRatio : 0.40;
-                const crotchT = Math.min(0.76, Math.max(0.52, 1.0 - photoCrotch));
+                const crotchT = Math.min(0.76, Math.max(0.54, 1.0 - photoCrotch));
+                const hipDepthZ = waistHalfW * 0.58;
 
+                // Build left & right legs using continuous front/back texture without splitting the front image
                 [-1, 1].forEach(side => {
-                    const halfName = side < 0 ? 'left' : 'right';
-                    const legGeo = new THREE.CylinderGeometry(1, 1, totalH, 72, 84, false);
+                    const legGeo = new THREE.CylinderGeometry(1, 1, totalH, 80, 96, false);
                     const lPos = legGeo.attributes.position;
                     const lv = new THREE.Vector3();
 
                     for (let i = 0; i < lPos.count; i++) {
                         lv.fromBufferAttribute(lPos, i);
                         const t = (lv.y + totalH / 2) / totalH; // 0 = hem, 1 = waistband
-                        const photoT = 1.0 - t; // 0 = top of photo, 1 = bottom of photo
+                        const photoT = 1.0 - t;
 
-                        // Base anatomical leg profile (slim & tailored, never bloated)
-                        const baseThighR = 0.094 * subLegMult;
-                        const baseHemR = 0.082 * hemFlareMult * subLegMult;
+                        const baseThighR = 0.095 * subLegMult;
+                        const baseHemR = 0.084 * hemFlareMult * subLegMult;
                         let legRadiusX = baseHemR * (1 - t) + baseThighR * t;
-                        let legCenterX = side * (0.096 * subLegMult);
+                        let legCenterX = side * (0.095 * subLegMult);
 
-                        // Modulate subtly from scanned photo silhouette so wide/tapered cuts match photo
                         if (activeBotSeg && activeBotSeg.leftLegWidth && activeBotSeg.rightLegWidth) {
                             const wArr = side < 0 ? activeBotSeg.leftLegWidth : activeBotSeg.rightLegWidth;
                             const cArr = side < 0 ? activeBotSeg.leftLegCenter : activeBotSeg.rightLegCenter;
                             const rawW = sampleArr(wArr, photoT);
                             const rawC = sampleArr(cArr, photoT);
                             if (rawW && rawW > 0.05) {
-                                const scaleMod = Math.min(1.22, Math.max(0.82, rawW / 0.34));
+                                const scaleMod = Math.min(1.20, Math.max(0.84, rawW / 0.34));
                                 legRadiusX *= scaleMod;
                             }
                             if (rawC !== null && Math.abs(rawC) > 0.04) {
-                                legCenterX = side * Math.min(0.125, Math.max(0.082, Math.abs(rawC) * 0.42));
+                                legCenterX = side * Math.min(0.122, Math.max(0.082, Math.abs(rawC) * 0.40));
                             }
                         }
 
-                        // Above crotchT, smoothly merge the two legs into a tailored hip/waistband
-                        // Keep waist slightly narrower than hip (natural human/pants taper!)
                         const mergeStart = crotchT - 0.04;
                         const mergeRaw = t > mergeStart ? Math.min(1, (t - mergeStart) / (1.0 - mergeStart)) : 0;
                         const smoothMerge = mergeRaw * mergeRaw * (3 - 2 * mergeRaw);
 
-                        // Hip peak at mergeStart, tapering slightly inward toward top waistband (t=1)
-                        const waistTaper = t > crotchT ? 1.0 - 0.10 * ((t - crotchT) / (1.0 - crotchT)) : 1.0;
+                        const waistTaper = t > crotchT ? 1.0 - 0.09 * ((t - crotchT) / (1.0 - crotchT)) : 1.0;
                         const hipRadiusX = waistHalfW * waistTaper;
 
                         const finalCenterX = legCenterX * (1 - smoothMerge);
                         const finalRadiusX = legRadiusX * (1 - smoothMerge) + hipRadiusX * smoothMerge;
 
-                        // Flat-tailored front-to-back depth (realistic 3D pants thickness, not cylindrical barrel)
-                        const legDepthZ = legRadiusX * 0.74;
-                        const hipDepthZ = hipRadiusX * 0.56;
+                        const legDepthZ = legRadiusX * 0.75;
                         const finalRadiusZ = legDepthZ * (1 - smoothMerge) + hipDepthZ * smoothMerge;
 
                         const ang = Math.atan2(lv.z, lv.x);
-                        const crease = Math.cos(ang * 4) * (0.0022 * drapeVal) * Math.sin(t * Math.PI);
+                        // Subtle vertical leg crease & fabric drape fold
+                        const crease = Math.cos(ang * 4) * (0.0024 * drapeVal) * Math.sin(t * Math.PI);
 
-                        // Note: x = sin(ang), z = cos(ang) matches Three.js CylinderGeometry UV orientation!
                         lv.x = finalCenterX + Math.sin(ang) * (finalRadiusX + crease);
-                        lv.z = Math.cos(ang) * (finalRadiusZ + crease * 0.7);
+                        lv.z = Math.cos(ang) * (finalRadiusZ + crease * 0.75);
                         lv.y = baseY + totalH / 2 + lv.y;
 
                         lPos.setXYZ(i, lv.x, lv.y, lv.z);
                     }
 
                     legGeo.computeVertexNormals();
-                    const legMat = new THREE.MeshStandardMaterial({
-                        map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, halfName),
-                        roughness: botRough,
-                        metalness: botMetal,
-                        bumpMap: bumpTexBottom,
-                        bumpScale: botBump * (activeSeg && activeSeg.reliefCanvas ? 1.45 : 1.0),
-                        side: THREE.DoubleSide
-                    });
-                    const legMesh = new THREE.Mesh(legGeo, legMat);
+                    const legMesh = new THREE.Mesh(legGeo, pantsMainMat);
                     legMesh.castShadow = true;
                     legMesh.receiveShadow = true;
                     bottomMesh.add(legMesh);
                 });
+
+                // Add detailed Cạp quần, Đỉa quần, Cúc/Khóa, Túi & Gấu quần from AI anatomy analysis
+                const anat = (prof && prof.pantsAnatomy) ? prof.pantsAnatomy : {};
+                const detailsGroup = createPantsDetailSubmeshes(pantsMainMat, buttonTrimMat, {
+                    totalH,
+                    baseY,
+                    waistHalfW,
+                    hipDepthZ,
+                    waistBandH: anat.waistBandHeight || 0.042,
+                    hasBeltLoops: anat.hasBeltLoops !== false,
+                    hasFrontFly: anat.hasFrontFly !== false,
+                    hasPockets: anat.hasPockets !== false,
+                    legCut: bottomSubtype
+                });
+                bottomMesh.add(detailsGroup);
             }
 
             // Minimal studio floor disc
@@ -2576,47 +2638,57 @@
                     : document.getElementById('bottomColorPicker').value;
             }
 
+            // Detailed pants & garment anatomy analysis (cạp quần, đỉa quần, khóa/cúc, túi, ống quần, gấu)
             const details = [];
             let silhouetteMode = 'straight';
-
             let detectedTopSub = null;
             let detectedBottomSub = null;
+
+            const pantsAnatomy = {
+                waistBandHeight: /(cạp cao|lưng cao)/i.test(text) ? 0.052 : 0.042,
+                hasBeltLoops: !/(không đỉa|cạp chun)/i.test(text),
+                hasFrontFly: !/(cạp chun|không khóa)/i.test(text),
+                hasPockets: !/(không túi)/i.test(text),
+                hasBackPockets: !/(không túi sau)/i.test(text),
+                hasCargoPockets: /(túi hộp|cargo)/i.test(text),
+                hasCuff: !/(không gấu|cắt raw|tua rua)/i.test(text)
+            };
+
+            if (/(cạp cao|lưng cao)/i.test(text)) details.push('Cạp cao chuẩn phom');
+            else if (/(cạp chun|bo chun)/i.test(text)) details.push('Cạp chun co giãn');
+            else details.push('Cạp liền đỉa & cúc');
+
+            if (pantsAnatomy.hasFrontFly) details.push('Khóa trước & cúc kim loại');
+            if (pantsAnatomy.hasCargoPockets) details.push('Túi hộp 2 bên ống');
+            else if (pantsAnatomy.hasPockets) details.push('Túi sườn & túi sau');
+
+            if (/(váy|chân váy|skirt)/i.test(text)) {
+                details.push('Dáng chân váy chữ A');
+                detectedBottomSub = 'skirt';
+            } else if (/(short|đùi|ngắn)/i.test(text)) {
+                details.push('Ống quần short ngắn');
+                detectedBottomSub = 'shorts';
+            } else if (/(ống rộng|rộng|baggy|wide|suông rộng)/i.test(text)) {
+                details.push('Ống quần rộng rủ');
+                silhouetteMode = 'wide';
+                detectedBottomSub = 'wide_pants';
+            } else if (/(slim|ôm|body|skinny)/i.test(text)) {
+                details.push('Ống quần ôm gọn');
+                silhouetteMode = 'slim';
+                detectedBottomSub = 'slim_pants';
+            } else if (/(ống suông|suông|straight)/i.test(text)) {
+                details.push('Ống quần suông thẳng');
+                silhouetteMode = 'straight';
+                detectedBottomSub = 'straight_pants';
+            }
+
+            if (/(wash|rách|bạc màu|fade)/i.test(text)) details.push('Hiệu ứng wash/fade');
+            if (/(ly|xếp ly)/i.test(text)) details.push('Đường ly đứng ống');
+
             if (/(polo|cổ bẻ)/i.test(text)) detectedTopSub = 'polo';
             else if (/(sơ mi|khoác|jacket|blazer)/i.test(text)) detectedTopSub = 'shirt';
             else if (/(hoodie|tay dài|sweater|nỉ)/i.test(text)) detectedTopSub = 'hoodie';
             else if (/(thun|t-shirt)/i.test(text)) detectedTopSub = 'tshirt';
-
-            if (/(váy|chân váy|skirt)/i.test(text)) {
-                details.push('Chân váy chữ A liền thân');
-                detectedBottomSub = 'skirt';
-            } else if (/(short|đùi|ngắn)/i.test(text)) {
-                details.push('Quần short ngắn');
-                detectedBottomSub = 'shorts';
-            } else if (/(ống rộng|rộng|baggy|wide)/i.test(text)) {
-                details.push('Ống rộng rủ tự nhiên');
-                silhouetteMode = 'wide';
-                detectedBottomSub = 'wide_pants';
-            } else if (/(slim|ôm|body)/i.test(text)) {
-                details.push('Phom ôm gọn gàng');
-                silhouetteMode = 'slim';
-                detectedBottomSub = 'slim_pants';
-            } else if (/(ống suông|suông|straight)/i.test(text)) {
-                details.push('Ống suông đứng phom');
-                silhouetteMode = 'straight';
-                detectedBottomSub = 'straight_pants';
-            }
-            if (/(túi hộp|cargo)/i.test(text)) {
-                details.push('Túi hộp 2 bên');
-            }
-            if (/(túi sau|túi|wash|rách|chỉ may|đường may)/i.test(text)) {
-                details.push('Đường may & túi sắc nét');
-            }
-            if (/(cổ tròn|cổ bẻ|cổ trụ|tay ngắn|tay dài|bo gấu|lai)/i.test(text)) {
-                details.push('Viền cổ / tay / gấu rõ ràng');
-            }
-            if (details.length === 0) {
-                details.push(category === 'bottom' ? 'Cạp cúc & hai ống thẳng' : 'Cổ áo, tay áo & gấu cân đối');
-            }
 
             lastDetectedGarmentProfile = {
                 category,
@@ -2630,10 +2702,11 @@
                 details,
                 silhouetteMode,
                 detectedTopSub,
-                detectedBottomSub
+                detectedBottomSub,
+                pantsAnatomy
             };
 
-            if (badge) badge.textContent = 'Đã lọc chất liệu & chi tiết';
+            if (badge) badge.textContent = 'AI đã bóc tách cạp, túi & ống';
             if (card) card.classList.remove('hidden');
             if (chipsEl) {
                 const tags = [
@@ -2647,7 +2720,7 @@
                 ).join('');
             }
             if (summaryEl) {
-                summaryEl.textContent = `Đã tinh chỉnh độ nhám (${Math.round(roughnessTarget * 100)}%), vân nổi chất liệu và các đường nét trang phục để render 3D sắc sảo hơn.`;
+                summaryEl.textContent = `AI đã dựng tách lớp cạp quần, đỉa quần, khóa/cúc, túi và độ rủ ống quần để bề mặt 3D sắc nét, liền mạch hơn.`;
             }
 
             applyDetectedDetailsTo3D();
