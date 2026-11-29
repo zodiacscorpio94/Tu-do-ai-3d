@@ -53,6 +53,7 @@
             background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
         }
     </style>
+    <style id="dynamicAppThemeStyle"></style>
 </head>
 <body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
 
@@ -288,6 +289,48 @@
                         <i data-lucide="folder-plus" class="w-4 h-4"></i>
                         Lưu Sản Phẩm Này Vào Tủ Đồ
                     </button>
+                </div>
+
+                <!-- 4. Tùy chỉnh giao diện App -->
+                <div class="border-t border-gray-100 pt-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-sm font-semibold text-gray-900">4. Giao diện App</label>
+                        <button type="button" onclick="resetAppAppearance()" class="text-[11px] font-semibold text-blue-600 hover:underline">Mặc định</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="applyAppThemePreset('light_pro')" id="themePresetLight" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-50 text-blue-800 transition">
+                            Sáng Pro
+                        </button>
+                        <button type="button" onclick="applyAppThemePreset('dark_studio')" id="themePresetDark" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 bg-gray-900 text-white hover:opacity-90 transition">
+                            Tối Studio
+                        </button>
+                        <button type="button" onclick="applyAppThemePreset('warm_paper')" id="themePresetWarm" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-gray-300 bg-[#f5efe6] text-gray-900 hover:opacity-90 transition">
+                            Giấy Ấm
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="flex items-center justify-between bg-gray-50 px-2.5 py-2 rounded-lg border border-gray-200">
+                            <span class="text-xs font-medium text-gray-700">Màu nhấn</span>
+                            <input type="color" id="appAccentColorPicker" value="#2563eb" onchange="updateAppAppearance()" class="w-6 h-6 rounded cursor-pointer border-0 p-0">
+                        </div>
+                        <div>
+                            <select id="appCardRadiusSelect" onchange="updateAppAppearance()" class="w-full text-xs font-medium text-black border border-gray-300 rounded-lg p-2">
+                                <option value="16px" selected>Bo góc chuẩn (16px)</option>
+                                <option value="24px">Bo góc mềm (24px)</option>
+                                <option value="8px">Bo góc sắc nét (8px)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-gray-700 font-medium">Cỡ chữ giao diện</span>
+                            <span id="appFontSizeLabel" class="font-semibold text-blue-600">100%</span>
+                        </div>
+                        <input type="range" id="appFontScaleSlider" min="90" max="115" value="100" oninput="updateAppAppearance()" class="w-full accent-blue-600 cursor-pointer">
+                    </div>
                 </div>
 
             </div>
@@ -865,7 +908,7 @@
             return texture;
         }
 
-        function createOrganicPart(radiusTop, radiusBottom, height, radialSegs, heightSegs, foldAmp = 0.012) {
+        function createOrganicPart(radiusTop, radiusBottom, height, radialSegs, heightSegs, foldAmp = 0.006, zScale = 0.65) {
             const geo = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegs, heightSegs, false);
             const pos = geo.attributes.position;
             const v = new THREE.Vector3();
@@ -875,8 +918,31 @@
                 const angle = Math.atan2(v.z, v.x);
                 const normY = (v.y + height / 2) / height;
 
-                v.z *= 0.68;
-                const fold = Math.sin(angle * 5 + normY * 8) * foldAmp * Math.sin(normY * Math.PI);
+                v.z *= zScale;
+                // Gentle vertical fabric creases instead of spiral twist
+                const crease = Math.cos(angle * 6) * foldAmp * Math.sin(normY * Math.PI) * (0.4 + 0.6 * normY);
+                v.x += Math.cos(angle) * crease;
+                v.z += Math.sin(angle) * crease;
+
+                pos.setXYZ(i, v.x, v.y, v.z);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function createLegTubeGeometry(topRadius, bottomRadius, height, foldAmp = 0.006) {
+            const geo = new THREE.CylinderGeometry(topRadius, bottomRadius, height, 48, 36, false);
+            const pos = geo.attributes.position;
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                const angle = Math.atan2(v.z, v.x);
+                const normY = (v.y + height / 2) / height;
+
+                // Slightly oval leg profile with subtle vertical fall
+                v.z *= 0.84;
+                const fold = Math.cos(angle * 4) * foldAmp * Math.sin(normY * Math.PI);
                 v.x += Math.cos(angle) * fold;
                 v.z += Math.sin(angle) * fold;
 
@@ -906,6 +972,7 @@
             const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
             const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
+            // --- UPPER GARMENT (SHIRT / TOP) ---
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
             const topFrontMat = new THREE.MeshStandardMaterial({
@@ -913,38 +980,40 @@
                 roughness: topMatType === 'silk' ? 0.25 : 0.78,
                 metalness: 0.04,
                 bumpMap: bumpTexTop,
-                bumpScale: 0.014 * drapeVal + 0.003
+                bumpScale: 0.01 * drapeVal + 0.002
             });
             const topBackMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(topBackSrc, topColor),
                 roughness: topMatType === 'silk' ? 0.25 : 0.78,
                 metalness: 0.04,
                 bumpMap: bumpTexTop,
-                bumpScale: 0.014 * drapeVal + 0.003
+                bumpScale: 0.01 * drapeVal + 0.002
             });
 
-            const torso = new THREE.Mesh(createOrganicPart(0.23, 0.25, 0.56, 64, 48, 0.014 * drapeVal), topFrontMat);
+            const torso = new THREE.Mesh(createOrganicPart(0.24, 0.22, 0.56, 64, 40, 0.005 * drapeVal, 0.62), topFrontMat);
             torso.position.set(0, 1.32, 0);
             torso.castShadow = true;
+            torso.receiveShadow = true;
             topMesh.add(torso);
 
-            const topFrontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54, 16, 20), topFrontMat);
-            topFrontPanel.position.set(0, 1.32, 0.172);
+            const topFrontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.50, 16, 20), topFrontMat);
+            topFrontPanel.position.set(0, 1.32, 0.152);
             topMesh.add(topFrontPanel);
 
-            const topBackPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54, 16, 20), topBackMat);
-            topBackPanel.position.set(0, 1.32, -0.172);
+            const topBackPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.50, 16, 20), topBackMat);
+            topBackPanel.position.set(0, 1.32, -0.152);
             topBackPanel.rotation.y = Math.PI;
             topMesh.add(topBackPanel);
 
             [-1, 1].forEach(side => {
-                const sleeve = new THREE.Mesh(createOrganicPart(0.088, 0.078, 0.28, 36, 24, 0.01 * drapeVal), topFrontMat);
-                sleeve.position.set(side * 0.285, 1.44, 0);
-                sleeve.rotation.z = side * 0.34;
+                const sleeve = new THREE.Mesh(createOrganicPart(0.085, 0.072, 0.26, 36, 20, 0.004 * drapeVal, 0.85), topFrontMat);
+                sleeve.position.set(side * 0.275, 1.44, 0);
+                sleeve.rotation.z = side * 0.36;
                 sleeve.castShadow = true;
                 topMesh.add(sleeve);
             });
 
+            // --- LOWER GARMENT (PANTS / SKIRT / BOTTOM) ---
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
             const bottomFrontMat = new THREE.MeshStandardMaterial({
@@ -952,44 +1021,46 @@
                 roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
                 metalness: 0.03,
                 bumpMap: bumpTexBottom,
-                bumpScale: 0.016 * drapeVal + 0.004
+                bumpScale: 0.012 * drapeVal + 0.003
             });
             const bottomBackMat = new THREE.MeshStandardMaterial({
                 map: buildSideMappedTexture(bottomBackSrc, bottomColor),
                 roughness: bottomMatType === 'silk' ? 0.28 : 0.84,
                 metalness: 0.03,
                 bumpMap: bumpTexBottom,
-                bumpScale: 0.016 * drapeVal + 0.004
+                bumpScale: 0.012 * drapeVal + 0.003
             });
 
-            const pelvis = new THREE.Mesh(createOrganicPart(0.24, 0.25, 0.24, 64, 24, 0.008 * drapeVal), bottomFrontMat);
-            pelvis.position.set(0, 0.96, 0);
-            pelvis.castShadow = true;
-            pelvis.receiveShadow = true;
-            bottomMesh.add(pelvis);
+            // Waistband & Hip block (clean, proportionate)
+            const hipBlock = new THREE.Mesh(createOrganicPart(0.225, 0.245, 0.22, 64, 24, 0.004 * drapeVal, 0.68), bottomFrontMat);
+            hipBlock.position.set(0, 0.96, 0);
+            hipBlock.castShadow = true;
+            hipBlock.receiveShadow = true;
+            bottomMesh.add(hipBlock);
 
+            // Two distinct pant legs standing cleanly on the ground (y = 0 to 0.88)
             [-1, 1].forEach(side => {
-                const leg = new THREE.Mesh(createOrganicPart(0.125, 0.122, 0.80, 48, 36, 0.014 * drapeVal), bottomFrontMat);
-                leg.position.set(side * 0.122, 0.50, 0);
+                const leg = new THREE.Mesh(createLegTubeGeometry(0.115, 0.105, 0.88, 0.005 * drapeVal), bottomFrontMat);
+                leg.position.set(side * 0.118, 0.44, 0);
                 leg.castShadow = true;
                 leg.receiveShadow = true;
                 bottomMesh.add(leg);
             });
 
-            const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 1.02, 24, 36), bottomFrontMat);
-            frontPanel.position.set(0, 0.54, 0.175);
-            frontPanel.castShadow = true;
-            bottomMesh.add(frontPanel);
+            // Subtle front/back texture decals without protruding flat rectangles
+            const frontDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.78, 16, 24), bottomFrontMat);
+            frontDecal.position.set(0, 0.52, 0.108);
+            bottomMesh.add(frontDecal);
 
-            const backPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 1.02, 24, 36), bottomBackMat);
-            backPanel.position.set(0, 0.54, -0.175);
-            backPanel.rotation.y = Math.PI;
-            backPanel.castShadow = true;
-            bottomMesh.add(backPanel);
+            const backDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.78, 16, 24), bottomBackMat);
+            backDecal.position.set(0, 0.52, -0.108);
+            backDecal.rotation.y = Math.PI;
+            bottomMesh.add(backDecal);
 
+            // Clean pedestal base under feet
             mannequinGroup = new THREE.Group();
             const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 });
-            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.02, 48), standMat);
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.02, 48), standMat);
             base.position.set(0, 0.01, 0);
             base.receiveShadow = true;
             mannequinGroup.add(base);
@@ -1728,9 +1799,131 @@
             document.body.removeChild(link);
         }
 
+
+        // ==========================================
+        // 6. TÙY CHỈNH GIAO DIỆN APP (THEME, RADIUS, FONT)
+        // ==========================================
+        const APPEARANCE_KEY = 'ai_fashion_3d_appearance_v1';
+
+        function applyAppThemePreset(preset) {
+            const accentPicker = document.getElementById('appAccentColorPicker');
+            const radiusSelect = document.getElementById('appCardRadiusSelect');
+            const fontSlider = document.getElementById('appFontScaleSlider');
+
+            if (preset === 'dark_studio') {
+                if (accentPicker) accentPicker.value = '#3b82f6';
+                if (radiusSelect) radiusSelect.value = '16px';
+                if (fontSlider) fontSlider.value = '100';
+                updateAppAppearance('dark_studio');
+            } else if (preset === 'warm_paper') {
+                if (accentPicker) accentPicker.value = '#b45309';
+                if (radiusSelect) radiusSelect.value = '24px';
+                if (fontSlider) fontSlider.value = '102';
+                updateAppAppearance('warm_paper');
+            } else {
+                if (accentPicker) accentPicker.value = '#2563eb';
+                if (radiusSelect) radiusSelect.value = '16px';
+                if (fontSlider) fontSlider.value = '100';
+                updateAppAppearance('light_pro');
+            }
+        }
+
+        function updateAppAppearance(modeOverride) {
+            const accent = (document.getElementById('appAccentColorPicker') && document.getElementById('appAccentColorPicker').value) || '#2563eb';
+            const radius = (document.getElementById('appCardRadiusSelect') && document.getElementById('appCardRadiusSelect').value) || '16px';
+            const fontScale = parseInt((document.getElementById('appFontScaleSlider') && document.getElementById('appFontScaleSlider').value) || '100', 10);
+
+            const fontLabel = document.getElementById('appFontSizeLabel');
+            if (fontLabel) fontLabel.textContent = `${fontScale}%`;
+
+            const saved = getSavedAppearance();
+            const mode = modeOverride || saved.mode || 'light_pro';
+
+            document.documentElement.style.fontSize = `${(fontScale / 100) * 16}px`;
+
+            let modeCss = '';
+            if (mode === 'dark_studio') {
+                modeCss = `
+                    body { background-color: #0b1120 !important; color: #f8fafc !important; }
+                    header, aside, #stylistWorkspace > div > div, #editWardrobeModal > div, #saveWardrobeModal > div, #exportModal > div {
+                        background-color: #111827 !important;
+                        color: #f8fafc !important;
+                        border-color: #1f2937 !important;
+                    }
+                    .bg-white { background-color: #111827 !important; color: #f8fafc !important; }
+                    .bg-gray-50 { background-color: #1e293b !important; color: #f1f5f9 !important; }
+                    .bg-gray-100 { background-color: #1f2937 !important; color: #e5e7eb !important; }
+                    .text-gray-900, .text-gray-800 { color: #f9fafb !important; }
+                    .text-gray-700, .text-gray-600 { color: #cbd5e1 !important; }
+                    .border-gray-200, .border-gray-100, .border-gray-300 { border-color: #334155 !important; }
+                `;
+            } else if (mode === 'warm_paper') {
+                modeCss = `
+                    body { background-color: #f5efe6 !important; color: #292524 !important; }
+                    header, aside, #stylistWorkspace > div > div, #editWardrobeModal > div, #saveWardrobeModal > div, #exportModal > div {
+                        background-color: #fffcf7 !important;
+                        color: #292524 !important;
+                        border-color: #e7ddd0 !important;
+                    }
+                    .bg-white { background-color: #fffcf7 !important; color: #292524 !important; }
+                    .bg-gray-50 { background-color: #f7f1e8 !important; color: #292524 !important; }
+                    .border-gray-200, .border-gray-100 { border-color: #e7ddd0 !important; }
+                `;
+            } else {
+                modeCss = `
+                    body { background-color: #f3f4f6 !important; color: #111827 !important; }
+                `;
+            }
+
+            const styleEl = document.getElementById('dynamicAppThemeStyle');
+            if (styleEl) {
+                styleEl.textContent = `
+                    ${modeCss}
+                    .rounded-2xl, .rounded-xl { border-radius: ${radius} !important; }
+                    .bg-blue-600 { background-color: ${accent} !important; }
+                    .hover\:bg-blue-700:hover { filter: brightness(0.92); }
+                    .text-blue-600, .text-blue-700 { color: ${accent} !important; }
+                    .border-blue-600 { border-color: ${accent} !important; }
+                `;
+            }
+
+            try {
+                localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ mode, accent, radius, fontScale }));
+            } catch (e) {}
+        }
+
+        function getSavedAppearance() {
+            try {
+                const raw = localStorage.getItem(APPEARANCE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function loadSavedAppearance() {
+            const saved = getSavedAppearance();
+            if (saved.accent && document.getElementById('appAccentColorPicker')) {
+                document.getElementById('appAccentColorPicker').value = saved.accent;
+            }
+            if (saved.radius && document.getElementById('appCardRadiusSelect')) {
+                document.getElementById('appCardRadiusSelect').value = saved.radius;
+            }
+            if (saved.fontScale && document.getElementById('appFontScaleSlider')) {
+                document.getElementById('appFontScaleSlider').value = saved.fontScale;
+            }
+            updateAppAppearance(saved.mode || 'light_pro');
+        }
+
+        function resetAppAppearance() {
+            localStorage.removeItem(APPEARANCE_KEY);
+            applyAppThemePreset('light_pro');
+        }
+
         window.onload = function() {
             init3DScene();
             loadWardrobeFromStorage();
+            loadSavedAppearance();
         };
     </script>
 </body>
