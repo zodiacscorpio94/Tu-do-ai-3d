@@ -199,12 +199,34 @@
                 <!-- 2. Front & Back Image Upload + Product vs Background Scanner -->
                 <div class="border-t border-gray-100 pt-4 space-y-3">
                     <div class="flex items-center justify-between">
-                        <label class="block text-sm font-semibold text-gray-900">2. Ảnh Mặt Trước & Mặt Sau</label>
+                        <label class="block text-sm font-semibold text-gray-900">2. Dáng 3D & Ảnh Trước / Sau</label>
                         <select id="garmentTypeSelect" onchange="handleGarmentTypeChange(this.value)" class="text-xs font-semibold text-black border border-gray-300 rounded-lg px-2 py-1">
                             <option value="bottom">Quần / Váy (Bottom)</option>
                             <option value="top">Áo / Khoác (Top)</option>
                             <option value="full_set">Nguyên Bộ (Áo + Quần)</option>
                         </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-gray-600 mb-1">Phom Áo 3D</label>
+                            <select id="topSubtypeSelect" onchange="buildSmoothGarmentModel()" class="w-full text-xs font-semibold text-black border border-gray-300 rounded-lg px-2 py-1.5">
+                                <option value="tshirt" selected>Áo Thun Tay Ngắn</option>
+                                <option value="polo">Áo Polo Cổ Bẻ</option>
+                                <option value="shirt">Áo Sơ Mi / Khoác</option>
+                                <option value="hoodie">Áo Hoodie / Tay Dài</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-gray-600 mb-1">Phom Quần / Váy 3D</label>
+                            <select id="bottomSubtypeSelect" onchange="buildSmoothGarmentModel()" class="w-full text-xs font-semibold text-black border border-gray-300 rounded-lg px-2 py-1.5">
+                                <option value="straight_pants" selected>Quần Dài Ống Suông</option>
+                                <option value="wide_pants">Quần Ống Rộng / Baggy</option>
+                                <option value="slim_pants">Quần Ôm / Slim-fit</option>
+                                <option value="shorts">Quần Short Ngắn</option>
+                                <option value="skirt">Chân Váy Chữ A</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
@@ -940,95 +962,58 @@
             buildSmoothGarmentModel();
         }
 
-        function buildSideMappedTexture(sourceDrawable, fallbackHex, legHalf = null) {
+        function buildDualSideCylindricalTexture(frontDrawable, backDrawable, fallbackHex, legHalf = null) {
+            // Cylindrical UV mapping in Three.js: u=0 is +X (right), u=0.25 is +Z (front), u=0.5 is -X (left), u=0.75 is -Z (back)
             const canvas = document.createElement('canvas');
-            canvas.width = 512;
+            canvas.width = 1024;
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
 
             ctx.fillStyle = fallbackHex;
-            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillRect(0, 0, 1024, 512);
 
-            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+            // Subtle woven grain across entire wrap so side seams blend smoothly
+            ctx.fillStyle = 'rgba(255,255,255,0.03)';
             for (let y = 0; y < 512; y += 4) {
-                ctx.fillRect(0, y, 512, 1);
+                ctx.fillRect(0, y, 1024, 1);
             }
 
-            if (sourceDrawable) {
-                const sw = sourceDrawable.width || 256;
-                const sh = sourceDrawable.height || 256;
+            const drawPanel = (drawable, centerU, panelWidthRatio) => {
+                if (!drawable) return;
+                const sw = drawable.width || 256;
+                const sh = drawable.height || 256;
                 const mode = getResolvedPhotoCaptureMode();
 
+                const targetW = Math.round(1024 * panelWidthRatio);
+                const targetX = Math.round(1024 * centerU - targetW / 2);
+
                 if (legHalf === 'left' || legHalf === 'right') {
-                    if (mode === 'mannequin') {
-                        const sx = legHalf === 'left' ? sw * 0.18 : sw * 0.49;
-                        const cropW = sw * 0.33;
-                        const sy = sh * 0.28;
-                        const cropH = sh * 0.68;
-                        ctx.drawImage(sourceDrawable, sx, sy, cropW, cropH, 114, 16, 284, 480);
-                    } else {
-                        const sx = legHalf === 'left' ? sw * 0.16 : sw * 0.485;
-                        const cropW = sw * 0.355;
-                        const sy = sh * 0.26;
-                        const cropH = sh * 0.70;
-                        ctx.drawImage(sourceDrawable, sx, sy, cropW, cropH, 104, 14, 304, 484);
-                    }
+                    // For back view, left/right screen halves swap relative to front
+                    const isBack = centerU > 0.5;
+                    const effectiveHalf = isBack ? (legHalf === 'left' ? 'right' : 'left') : legHalf;
+                    const sx = effectiveHalf === 'left' ? sw * 0.14 : sw * 0.48;
+                    const cropW = sw * 0.38;
+                    const sy = mode === 'mannequin' ? sh * 0.22 : sh * 0.20;
+                    const cropH = mode === 'mannequin' ? sh * 0.74 : sh * 0.76;
+                    ctx.drawImage(drawable, sx, sy, cropW, cropH, targetX, 8, targetW, 496);
                 } else {
-                    const drawW = mode === 'mannequin' ? 324 : 344;
-                    const drawH = mode === 'mannequin' ? 436 : 444;
-                    const dx = (512 - drawW) / 2;
-                    const dy = (512 - drawH) / 2;
-                    ctx.drawImage(sourceDrawable, dx, dy, drawW, drawH);
+                    const padY = mode === 'mannequin' ? 18 : 14;
+                    ctx.drawImage(drawable, 0, 0, sw, sh, targetX, padY, targetW, 512 - padY * 2);
                 }
-            }
+            };
+
+            const fSrc = frontDrawable || backDrawable;
+            const bSrc = backDrawable || frontDrawable;
+
+            // Front centered at u = 0.25 (+Z), Back centered at u = 0.75 (-Z)
+            drawPanel(fSrc, 0.25, 0.44);
+            drawPanel(bSrc, 0.75, 0.44);
 
             const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.ClampToEdgeWrapping;
             texture.needsUpdate = true;
             return texture;
-        }
-
-        function createOrganicPart(radiusTop, radiusBottom, height, radialSegs, heightSegs, foldAmp = 0.006, zScale = 0.65) {
-            const geo = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegs, heightSegs, false);
-            const pos = geo.attributes.position;
-            const v = new THREE.Vector3();
-
-            for (let i = 0; i < pos.count; i++) {
-                v.fromBufferAttribute(pos, i);
-                const angle = Math.atan2(v.z, v.x);
-                const normY = (v.y + height / 2) / height;
-
-                v.z *= zScale;
-                // Gentle vertical fabric creases instead of spiral twist
-                const crease = Math.cos(angle * 6) * foldAmp * Math.sin(normY * Math.PI) * (0.4 + 0.6 * normY);
-                v.x += Math.cos(angle) * crease;
-                v.z += Math.sin(angle) * crease;
-
-                pos.setXYZ(i, v.x, v.y, v.z);
-            }
-            geo.computeVertexNormals();
-            return geo;
-        }
-
-        function createLegTubeGeometry(topRadius, bottomRadius, height, foldAmp = 0.006) {
-            const geo = new THREE.CylinderGeometry(topRadius, bottomRadius, height, 48, 36, false);
-            const pos = geo.attributes.position;
-            const v = new THREE.Vector3();
-
-            for (let i = 0; i < pos.count; i++) {
-                v.fromBufferAttribute(pos, i);
-                const angle = Math.atan2(v.z, v.x);
-                const normY = (v.y + height / 2) / height;
-
-                // Slightly oval leg profile with subtle vertical fall
-                v.z *= 0.84;
-                const fold = Math.cos(angle * 4) * foldAmp * Math.sin(normY * Math.PI);
-                v.x += Math.cos(angle) * fold;
-                v.z += Math.sin(angle) * fold;
-
-                pos.setXYZ(i, v.x, v.y, v.z);
-            }
-            geo.computeVertexNormals();
-            return geo;
         }
 
         function buildSmoothGarmentModel() {
@@ -1042,15 +1027,27 @@
             const bottomMatType = document.getElementById('bottomMaterialSelect').value;
             const currentCat = document.getElementById('garmentTypeSelect').value;
 
+            const topSubtype = (document.getElementById('topSubtypeSelect') && document.getElementById('topSubtypeSelect').value) || 'tshirt';
+            const bottomSubtype = (document.getElementById('bottomSubtypeSelect') && document.getElementById('bottomSubtypeSelect').value) || 'straight_pants';
+
             const prof = lastDetectedGarmentProfile || {};
             const captureMode = getResolvedPhotoCaptureMode();
-            const legScale = prof.silhouetteMode === 'wide' ? 1.16 : (prof.silhouetteMode === 'slim' ? 0.88 : 1.0);
-            const modeFoldFactor = captureMode === 'flat_lay' ? 0.65 : 1.05;
-            const hipZScale = captureMode === 'mannequin' ? 0.82 : 0.76;
-            const legZScale = captureMode === 'mannequin' ? 0.98 : 0.94;
+            const activeSeg = frontSegInfo || backSegInfo;
 
-            const bumpTexBottom = createFabricBumpTexture(bottomMatType, drapeVal);
-            const bumpTexTop = createFabricBumpTexture(topMatType, drapeVal);
+            const sampleCurve = (arr, t) => {
+                if (!arr || !arr.length) return 1.0;
+                const idx = Math.min(arr.length - 1, Math.max(0, Math.round(t * (arr.length - 1))));
+                return arr[idx] || 1.0;
+            };
+
+            const modeFoldFactor = captureMode === 'flat_lay' ? 0.65 : 1.05;
+
+            const bumpTexBottom = (activeSeg && activeSeg.reliefCanvas && currentCat !== 'top')
+                ? new THREE.CanvasTexture(activeSeg.reliefCanvas)
+                : createFabricBumpTexture(bottomMatType, drapeVal);
+            const bumpTexTop = (activeSeg && activeSeg.reliefCanvas && currentCat === 'top')
+                ? new THREE.CanvasTexture(activeSeg.reliefCanvas)
+                : createFabricBumpTexture(topMatType, drapeVal);
 
             const topFrontSrc = activeTopFrontImg || (currentCat === 'top' ? frontTextureCanvas : null);
             const topBackSrc = activeTopBackImg || (currentCat === 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
@@ -1058,8 +1055,8 @@
             const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
             const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            function buildSculptedTube(radiusCurveFn, height, yCenter, zScale = 0.76, radialSegs = 80, heightSegs = 52, foldAmp = 0.0022) {
-                const geo = new THREE.CylinderGeometry(1, 1, height, radialSegs, heightSegs, false);
+            function buildSculptedTube(radiusCurveFn, height, yCenter, zScale = 0.72, radialSegs = 84, heightSegs = 56, foldAmp = 0.0022, openEnded = false) {
+                const geo = new THREE.CylinderGeometry(1, 1, height, radialSegs, heightSegs, openEnded);
                 const pos = geo.attributes.position;
                 const v = new THREE.Vector3();
 
@@ -1069,7 +1066,8 @@
                     const r = Math.max(0.005, radiusCurveFn(t));
                     const angle = Math.atan2(v.z, v.x);
 
-                    const fold = Math.cos(angle * 4) * foldAmp * Math.sin(t * Math.PI);
+                    // Natural vertical gravity folds stronger near lower hem
+                    const fold = Math.cos(angle * 5) * foldAmp * Math.sin(t * Math.PI) * (1.15 - 0.55 * t);
                     v.x = Math.cos(angle) * (r + fold);
                     v.z = Math.sin(angle) * (r + fold) * zScale;
                     v.y = v.y + yCenter;
@@ -1079,7 +1077,9 @@
                 return geo;
             }
 
-            // --- UPPER GARMENT (TOP / SHIRT) ---
+            // =========================================================
+            // 1. UPPER GARMENT (TOP) - Tailored by topSubtype
+            // =========================================================
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
 
@@ -1088,40 +1088,146 @@
             const topBump = (currentCat === 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.006 * drapeVal + 0.0015);
 
             const topMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(topFrontSrc || topBackSrc, topColor),
+                map: buildDualSideCylindricalTexture(topFrontSrc, topBackSrc, topColor),
                 roughness: topRough,
                 metalness: topMetal,
                 bumpMap: bumpTexTop,
-                bumpScale: topBump
+                bumpScale: topBump,
+                side: THREE.DoubleSide
             });
 
+            const topSolidMat = new THREE.MeshStandardMaterial({
+                color: topColor,
+                roughness: topRough,
+                metalness: topMetal,
+                bumpMap: bumpTexTop,
+                bumpScale: topBump * 0.7
+            });
+
+            // Subtype dimensions for Top
+            let torsoHeight = 0.54;
+            let torsoY = 1.33;
+            let chestR = 0.225;
+            let waistR = 0.188;
+            let hemR = 0.194;
+            let topZScale = 0.68;
+            let sleeveLen = 0.21;
+            let sleeveTopR = 0.082;
+            let sleeveBotR = 0.064;
+            let sleeveAngle = 0.42;
+            let sleeveOffsetX = 0.245;
+            let sleeveOffsetY = 1.47;
+
+            if (topSubtype === 'polo') {
+                torsoHeight = 0.55;
+                chestR = 0.22;
+                waistR = 0.185;
+                hemR = 0.19;
+                sleeveLen = 0.20;
+                sleeveAngle = 0.38;
+            } else if (topSubtype === 'shirt') {
+                torsoHeight = 0.58;
+                torsoY = 1.32;
+                chestR = 0.232;
+                waistR = 0.205;
+                hemR = 0.215;
+                topZScale = 0.70;
+                sleeveLen = 0.46;
+                sleeveTopR = 0.084;
+                sleeveBotR = 0.054;
+                sleeveAngle = 0.26;
+                sleeveOffsetX = 0.258;
+                sleeveOffsetY = 1.35;
+            } else if (topSubtype === 'hoodie') {
+                torsoHeight = 0.58;
+                torsoY = 1.32;
+                chestR = 0.252;
+                waistR = 0.235;
+                hemR = 0.205; // ribbed hem tapers in
+                topZScale = 0.76;
+                sleeveLen = 0.47;
+                sleeveTopR = 0.096;
+                sleeveBotR = 0.058;
+                sleeveAngle = 0.28;
+                sleeveOffsetX = 0.275;
+                sleeveOffsetY = 1.34;
+            }
+
             const torsoGeo = buildSculptedTube((t) => {
-                if (t < 0.35) return 0.185 - 0.01 * Math.sin((t / 0.35) * Math.PI);
-                if (t < 0.85) return 0.185 + 0.04 * ((t - 0.35) / 0.5);
-                return 0.225 * (1 - (t - 0.85) / 0.15) + 0.095 * ((t - 0.85) / 0.15);
-            }, 0.52, 1.33, 0.72, 80, 52, 0.0022 * drapeVal);
+                // Smooth anatomical shoulder -> chest -> waist -> hem curve
+                if (t < 0.22) {
+                    const k = t / 0.22;
+                    return hemR * (1 - k) + waistR * k;
+                }
+                if (t < 0.82) {
+                    const k = (t - 0.22) / 0.60;
+                    return waistR + (chestR - waistR) * Math.sin(k * (Math.PI / 2));
+                }
+                const k = (t - 0.82) / 0.18;
+                return chestR * (1 - k) + 0.096 * k;
+            }, torsoHeight, torsoY, topZScale, 88, 56, 0.0024 * drapeVal);
 
             const torsoMesh = new THREE.Mesh(torsoGeo, topMat);
             torsoMesh.castShadow = true;
             torsoMesh.receiveShadow = true;
             topMesh.add(torsoMesh);
 
-            const collarGeo = new THREE.TorusGeometry(0.092, 0.011, 18, 48);
-            const collarMesh = new THREE.Mesh(collarGeo, topMat);
-            collarMesh.position.set(0, 1.585, 0);
-            collarMesh.rotation.x = Math.PI / 2;
-            topMesh.add(collarMesh);
+            // Collar / Hood / Placket details per Top Subtype
+            const neckY = torsoY + torsoHeight / 2 - 0.008;
+            if (topSubtype === 'tshirt') {
+                const collarMesh = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.011, 18, 48), topSolidMat);
+                collarMesh.position.set(0, neckY, 0);
+                collarMesh.rotation.x = Math.PI / 2;
+                collarMesh.scale.y = 0.82;
+                topMesh.add(collarMesh);
+            } else if (topSubtype === 'polo' || topSubtype === 'shirt') {
+                // Folded shirt collar
+                const collarBand = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.104, 0.036, 48, 1, true), topSolidMat);
+                collarBand.position.set(0, neckY + 0.01, 0);
+                collarBand.scale.z = 0.82;
+                topMesh.add(collarBand);
 
+                // Front placket strip
+                const placketH = topSubtype === 'shirt' ? torsoHeight * 0.92 : 0.16;
+                const placketY = topSubtype === 'shirt' ? torsoY - 0.01 : neckY - 0.08;
+                const placket = new THREE.Mesh(new THREE.BoxGeometry(0.024, placketH, 0.012), topSolidMat);
+                placket.position.set(0, placketY, chestR * topZScale * 0.96);
+                topMesh.add(placket);
+            } else if (topSubtype === 'hoodie') {
+                // Relaxed draped hood at back of neck
+                const hoodGeo = new THREE.SphereGeometry(0.145, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.68);
+                const hoodMesh = new THREE.Mesh(hoodGeo, topSolidMat);
+                hoodMesh.position.set(0, neckY + 0.02, -0.055);
+                hoodMesh.rotation.x = -0.45;
+                topMesh.add(hoodMesh);
+
+                // Kangaroo front pocket
+                const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.028), topSolidMat);
+                pocket.position.set(0, torsoY - 0.14, chestR * topZScale * 0.94);
+                topMesh.add(pocket);
+            }
+
+            // Sleeves
             [-1, 1].forEach(side => {
-                const sleeveGeo = buildSculptedTube((t) => 0.062 + 0.022 * t, 0.22, 1.44, 0.92, 44, 24, 0.002 * drapeVal);
-                const sleeve = new THREE.Mesh(sleeveGeo, topMat);
-                sleeve.position.set(side * 0.245, 0, 0);
-                sleeve.rotation.z = side * 0.34;
+                const sleeveGeo = buildSculptedTube(
+                    (t) => sleeveBotR + (sleeveTopR - sleeveBotR) * t,
+                    sleeveLen,
+                    sleeveOffsetY,
+                    0.92,
+                    48,
+                    28,
+                    0.002 * drapeVal
+                );
+                const sleeve = new THREE.Mesh(sleeveGeo, topSolidMat);
+                sleeve.position.set(side * sleeveOffsetX, 0, 0);
+                sleeve.rotation.z = side * sleeveAngle;
                 sleeve.castShadow = true;
                 topMesh.add(sleeve);
             });
 
-            // --- LOWER GARMENT (PANTS / TROUSERS) ---
+            // =========================================================
+            // 2. LOWER GARMENT (BOTTOM) - Tailored by bottomSubtype
+            // =========================================================
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
 
@@ -1130,53 +1236,116 @@
             const botBump = (currentCat !== 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.0075 * drapeVal + 0.0015);
 
             const hipMat = new THREE.MeshStandardMaterial({
-                map: buildSideMappedTexture(bottomFrontSrc || bottomBackSrc, bottomColor),
+                map: buildDualSideCylindricalTexture(bottomFrontSrc, bottomBackSrc, bottomColor),
                 roughness: botRough,
                 metalness: botMetal,
                 bumpMap: bumpTexBottom,
-                bumpScale: botBump
+                bumpScale: botBump,
+                side: THREE.DoubleSide
             });
 
-            const hipGeo = buildSculptedTube((t) => {
-                return (0.195 + 0.03 * Math.sin(t * Math.PI)) * (0.94 + 0.06 * legScale);
-            }, 0.22, 0.95, hipZScale, 80, 32, 0.002 * drapeVal * modeFoldFactor);
-            const hipMesh = new THREE.Mesh(hipGeo, hipMat);
-            hipMesh.castShadow = true;
-            hipMesh.receiveShadow = true;
-            bottomMesh.add(hipMesh);
+            if (bottomSubtype === 'skirt') {
+                // Continuous A-Line Skirt (no split legs!)
+                const skirtHeight = 0.62;
+                const skirtY = 0.76;
+                const skirtGeo = buildSculptedTube((t) => {
+                    // t=0 is bottom hem (wider), t=1 is waist (fitted)
+                    const waist = 0.185;
+                    const hem = 0.31;
+                    return hem * (1 - t) + waist * t + 0.015 * Math.sin(t * Math.PI);
+                }, skirtHeight, skirtY, 0.82, 96, 56, 0.0055 * drapeVal, false);
 
-            const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.196, 0.038, 64, 1, false), hipMat);
-            waistBand.position.set(0, 1.055, 0);
-            waistBand.scale.z = 0.76;
-            bottomMesh.add(waistBand);
+                const skirtMesh = new THREE.Mesh(skirtGeo, hipMat);
+                skirtMesh.castShadow = true;
+                skirtMesh.receiveShadow = true;
+                bottomMesh.add(skirtMesh);
 
-            const bottomSource = bottomFrontSrc || bottomBackSrc;
-            [-1, 1].forEach(side => {
-                const halfName = side < 0 ? 'left' : 'right';
-                const legMat = new THREE.MeshStandardMaterial({
-                    map: buildSideMappedTexture(bottomSource, bottomColor, halfName),
-                    roughness: botRough,
-                    metalness: botMetal,
-                    bumpMap: bumpTexBottom,
-                    bumpScale: botBump
+                const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.19, 0.038, 64, 1, false), hipMat);
+                waistBand.position.set(0, skirtY + skirtHeight / 2 + 0.015, 0);
+                waistBand.scale.z = 0.82;
+                bottomMesh.add(waistBand);
+            } else {
+                // Trousers / Wide Pants / Slim Pants / Shorts
+                let subLegMult = 1.0;
+                let hemFlareMult = 1.0;
+                let legLen = 0.84;
+                let legCenterY = 0.45;
+                let hipHeight = 0.22;
+                let hipCenterY = 0.95;
+
+                if (bottomSubtype === 'wide_pants') {
+                    subLegMult = 1.24;
+                    hemFlareMult = 1.18;
+                } else if (bottomSubtype === 'slim_pants') {
+                    subLegMult = 0.84;
+                    hemFlareMult = 0.82;
+                } else if (bottomSubtype === 'shorts') {
+                    subLegMult = 1.06;
+                    hemFlareMult = 1.02;
+                    legLen = 0.34;
+                    legCenterY = 0.70;
+                }
+
+                const photoWidthRatio = activeSeg && activeSeg.widthProfile
+                    ? (activeSeg.widthProfile.reduce((a, b) => a + b, 0) / activeSeg.widthProfile.length)
+                    : 0.55;
+                const legScale = subLegMult * Math.min(1.18, Math.max(0.86, 0.76 + photoWidthRatio * 0.45));
+
+                const hipZScale = captureMode === 'mannequin' ? 0.80 : 0.74;
+                const legZScale = captureMode === 'mannequin' ? 0.96 : 0.90;
+
+                const hipGeo = buildSculptedTube((t) => {
+                    return (0.194 + 0.026 * Math.sin(t * Math.PI)) * (0.94 + 0.06 * legScale);
+                }, hipHeight, hipCenterY, hipZScale, 84, 32, 0.002 * drapeVal * modeFoldFactor);
+                const hipMesh = new THREE.Mesh(hipGeo, hipMat);
+                hipMesh.castShadow = true;
+                hipMesh.receiveShadow = true;
+                bottomMesh.add(hipMesh);
+
+                const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.196, 0.038, 64, 1, false), hipMat);
+                waistBand.position.set(0, hipCenterY + hipHeight / 2 + 0.012, 0);
+                waistBand.scale.z = hipZScale;
+                bottomMesh.add(waistBand);
+
+                [-1, 1].forEach(side => {
+                    const halfName = side < 0 ? 'left' : 'right';
+                    const legProfileArr = activeSeg ? (side < 0 ? activeSeg.leftLegProfile : activeSeg.rightLegProfile) : null;
+                    const legMat = new THREE.MeshStandardMaterial({
+                        map: buildDualSideCylindricalTexture(bottomFrontSrc, bottomBackSrc, bottomColor, halfName),
+                        roughness: botRough,
+                        metalness: botMetal,
+                        bumpMap: bumpTexBottom,
+                        bumpScale: botBump * (activeSeg && activeSeg.reliefCanvas ? 1.35 : 1.0),
+                        side: THREE.DoubleSide
+                    });
+
+                    const legGeo = buildSculptedTube((t) => {
+                        const photoT = 1.0 - t;
+                        const measuredW = legProfileArr ? sampleCurve(legProfileArr, photoT) : 0.25;
+                        const profileFactor = Math.min(1.25, Math.max(0.80, 0.72 + measuredW * 1.9));
+                        const thighR = 0.104;
+                        const hemR = 0.086 * hemFlareMult;
+                        const baseR = hemR * (1 - t) + thighR * t + 0.005 * Math.sin(t * Math.PI);
+                        return baseR * legScale * profileFactor;
+                    }, legLen, legCenterY, legZScale, 64, 48, 0.0022 * drapeVal * modeFoldFactor);
+
+                    const leg = new THREE.Mesh(legGeo, legMat);
+                    const legX = side * (0.098 + 0.012 * legScale);
+                    leg.position.set(legX, 0, 0);
+                    // Subtle natural outward leg stance
+                    leg.rotation.z = side * -0.025;
+                    leg.castShadow = true;
+                    leg.receiveShadow = true;
+                    bottomMesh.add(leg);
+
+                    const hemY = legCenterY - legLen / 2 + 0.006;
+                    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.086 * hemFlareMult * legScale, 0.0055, 12, 40), legMat);
+                    cuff.position.set(legX + side * (legLen * 0.012), hemY, 0);
+                    cuff.rotation.x = Math.PI / 2;
+                    cuff.scale.y = legZScale;
+                    bottomMesh.add(cuff);
                 });
-
-                const legGeo = buildSculptedTube((t) => {
-                    const baseR = 0.086 + 0.022 * t + 0.007 * Math.sin(t * Math.PI);
-                    return baseR * legScale;
-                }, 0.86, 0.45, legZScale, 60, 48, 0.0022 * drapeVal * modeFoldFactor);
-                const leg = new THREE.Mesh(legGeo, legMat);
-                leg.position.set(side * (0.102 * legScale), 0, 0);
-                leg.castShadow = true;
-                leg.receiveShadow = true;
-                bottomMesh.add(leg);
-
-                const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.086 * legScale, 0.006, 12, 40), legMat);
-                cuff.position.set(side * (0.102 * legScale), 0.025, 0);
-                cuff.rotation.x = Math.PI / 2;
-                cuff.scale.y = 0.94;
-                bottomMesh.add(cuff);
-            });
+            }
 
             // Minimal studio floor disc
             mannequinGroup = new THREE.Group();
@@ -1496,6 +1665,82 @@
 
             const detectedCaptureType = flatScore >= 2.2 ? 'flat_lay' : 'mannequin';
 
+            // Measure vertical silhouette width profile (top to bottom) and left/right leg widths
+            const rowWidths = new Float32Array(h);
+            const leftWidths = new Float32Array(h);
+            const rightWidths = new Float32Array(h);
+            const centerX = Math.floor((minX + maxX) / 2);
+
+            for (let y = minY; y <= maxY; y++) {
+                let rMin = w, rMax = -1;
+                let lMin = w, lMax = -1;
+                let riMin = w, riMax = -1;
+                for (let x = minX; x <= maxX; x++) {
+                    if (productMask[y * w + x] === 1) {
+                        if (x < rMin) rMin = x;
+                        if (x > rMax) rMax = x;
+                        if (x <= centerX) {
+                            if (x < lMin) lMin = x;
+                            if (x > lMax) lMax = x;
+                        } else {
+                            if (x < riMin) riMin = x;
+                            if (x > riMax) riMax = x;
+                        }
+                    }
+                }
+                rowWidths[y] = rMax >= rMin ? (rMax - rMin + 1) / cropW : 0;
+                leftWidths[y] = lMax >= lMin ? (lMax - lMin + 1) / cropW : 0;
+                rightWidths[y] = riMax >= riMin ? (riMax - riMin + 1) / cropW : 0;
+            }
+
+            const sampleProfile = (arr) => {
+                const samples = [];
+                const span = Math.max(1, maxY - minY);
+                for (let k = 0; k < 16; k++) {
+                    const y = Math.min(maxY, minY + Math.round((k / 15) * span));
+                    samples.push(arr[y]);
+                }
+                return samples;
+            };
+
+            const widthProfile = sampleProfile(rowWidths);
+            const leftLegProfile = sampleProfile(leftWidths);
+            const rightLegProfile = sampleProfile(rightWidths);
+
+            // Extract sharp edge/texture map from garment pixels for realistic surface relief
+            const reliefCanvas = document.createElement('canvas');
+            reliefCanvas.width = w;
+            reliefCanvas.height = h;
+            const relCtx = reliefCanvas.getContext('2d');
+            const relImg = relCtx.createImageData(w, h);
+            const lumGrid = new Float32Array(w * h);
+            for (let i = 0; i < w * h; i++) {
+                const pIdx = i * 4;
+                lumGrid[i] = 0.299 * data[pIdx] + 0.587 * data[pIdx + 1] + 0.114 * data[pIdx + 2];
+            }
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    const idx = y * w + x;
+                    const outIdx = idx * 4;
+                    if (productMask[idx] === 1) {
+                        const gx = Math.abs(lumGrid[idx + 1] - lumGrid[idx - 1]);
+                        const gy = Math.abs(lumGrid[idx + w] - lumGrid[idx - w]);
+                        const edge = Math.min(127, (gx + gy) * 1.35);
+                        const val = Math.max(0, Math.min(255, Math.round(128 + (lumGrid[idx] - 128) * 0.25 - edge * 0.45)));
+                        relImg.data[outIdx] = val;
+                        relImg.data[outIdx + 1] = val;
+                        relImg.data[outIdx + 2] = val;
+                        relImg.data[outIdx + 3] = 255;
+                    } else {
+                        relImg.data[outIdx] = 128;
+                        relImg.data[outIdx + 1] = 128;
+                        relImg.data[outIdx + 2] = 128;
+                        relImg.data[outIdx + 3] = 255;
+                    }
+                }
+            }
+            relCtx.putImageData(relImg, 0, 0);
+
             const totalPixels = w * h;
             const productRatio = Math.round((bestComponent.length / totalPixels) * 1000) / 10;
             const bgRatio = Math.round(((totalPixels - bestComponent.length) / totalPixels) * 1000) / 10;
@@ -1503,10 +1748,14 @@
             return {
                 cleanCanvas: outCanvas,
                 maskCanvas: mapCanvas,
+                reliefCanvas,
                 productRatio,
                 bgRatio,
                 detectedCaptureType,
-                flatScore: Math.round(flatScore * 10) / 10
+                flatScore: Math.round(flatScore * 10) / 10,
+                widthProfile,
+                leftLegProfile,
+                rightLegProfile
             };
         }
 
@@ -2217,17 +2466,31 @@
             const details = [];
             let silhouetteMode = 'straight';
 
-            if (/(ống suông|suông|straight)/i.test(text)) {
-                details.push('Ống suông đứng phom');
-                silhouetteMode = 'straight';
-            }
-            if (/(ống rộng|rộng|baggy|wide)/i.test(text)) {
+            let detectedTopSub = null;
+            let detectedBottomSub = null;
+            if (/(polo|cổ bẻ)/i.test(text)) detectedTopSub = 'polo';
+            else if (/(sơ mi|khoác|jacket|blazer)/i.test(text)) detectedTopSub = 'shirt';
+            else if (/(hoodie|tay dài|sweater|nỉ)/i.test(text)) detectedTopSub = 'hoodie';
+            else if (/(thun|t-shirt)/i.test(text)) detectedTopSub = 'tshirt';
+
+            if (/(váy|chân váy|skirt)/i.test(text)) {
+                details.push('Chân váy chữ A liền thân');
+                detectedBottomSub = 'skirt';
+            } else if (/(short|đùi|ngắn)/i.test(text)) {
+                details.push('Quần short ngắn');
+                detectedBottomSub = 'shorts';
+            } else if (/(ống rộng|rộng|baggy|wide)/i.test(text)) {
                 details.push('Ống rộng rủ tự nhiên');
                 silhouetteMode = 'wide';
-            }
-            if (/(slim|ôm|body)/i.test(text)) {
+                detectedBottomSub = 'wide_pants';
+            } else if (/(slim|ôm|body)/i.test(text)) {
                 details.push('Phom ôm gọn gàng');
                 silhouetteMode = 'slim';
+                detectedBottomSub = 'slim_pants';
+            } else if (/(ống suông|suông|straight)/i.test(text)) {
+                details.push('Ống suông đứng phom');
+                silhouetteMode = 'straight';
+                detectedBottomSub = 'straight_pants';
             }
             if (/(túi hộp|cargo)/i.test(text)) {
                 details.push('Túi hộp 2 bên');
@@ -2252,7 +2515,9 @@
                 detectedHex,
                 colorLabel,
                 details,
-                silhouetteMode
+                silhouetteMode,
+                detectedTopSub,
+                detectedBottomSub
             };
 
             if (badge) badge.textContent = 'Đã lọc chất liệu & chi tiết';
@@ -2280,6 +2545,12 @@
             const p = lastDetectedGarmentProfile;
 
             document.getElementById('garmentTypeSelect').value = p.category;
+            if (p.detectedTopSub && document.getElementById('topSubtypeSelect')) {
+                document.getElementById('topSubtypeSelect').value = p.detectedTopSub;
+            }
+            if (p.detectedBottomSub && document.getElementById('bottomSubtypeSelect')) {
+                document.getElementById('bottomSubtypeSelect').value = p.detectedBottomSub;
+            }
             if (p.category === 'top') {
                 document.getElementById('toggleTopLayer').checked = true;
                 document.getElementById('toggleBottomLayer').checked = false;
