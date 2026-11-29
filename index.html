@@ -1304,45 +1304,20 @@
             });
 
             // =========================================================
-            // 2. LOWER GARMENT (BOTTOM) - Anatomically Mapped Hip + Left/Right Legs
+            // 2. LOWER GARMENT (BOTTOM) - Seamless Organic Hip & Leg Sculpting (Zero Boxy Seams)
             // =========================================================
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
 
-            const botRough = (currentCat !== 'top' && prof.roughnessTarget) ? prof.roughnessTarget : (bottomMatType === 'silk' ? 0.26 : 0.80);
+            const botRough = (currentCat !== 'top' && prof.roughnessTarget) ? prof.roughnessTarget : (bottomMatType === 'silk' ? 0.26 : 0.78);
             const botMetal = (currentCat !== 'top' && prof.metalnessTarget !== undefined) ? prof.metalnessTarget : 0.03;
             const botBump = (currentCat !== 'top' && prof.bumpStrength) ? prof.bumpStrength : (0.005 * drapeVal + 0.0015);
 
-            // Region-cropped textures so hip gets top 42% (waist + pockets) and each leg gets its own half!
-            const hipMat = new THREE.MeshStandardMaterial({
-                map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, {
-                    front: [0.0, 0.0, 1.0, 0.43],
-                    back: [0.0, 0.0, 1.0, 0.43]
-                }),
-                roughness: botRough,
-                metalness: botMetal,
-                bumpMap: bumpTexBottom,
-                bumpScale: botBump,
-                side: THREE.FrontSide
-            });
+            // Use full clean front/back garment textures without harsh rectangular crops
+            const unifiedBottomTex = buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, null);
 
-            const leftLegMat = new THREE.MeshStandardMaterial({
-                map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, {
-                    front: [0.02, 0.38, 0.48, 0.62],
-                    back: [0.50, 0.38, 0.48, 0.62]
-                }),
-                roughness: botRough,
-                metalness: botMetal,
-                bumpMap: bumpTexBottom,
-                bumpScale: botBump,
-                side: THREE.FrontSide
-            });
-
-            const rightLegMat = new THREE.MeshStandardMaterial({
-                map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, {
-                    front: [0.50, 0.38, 0.48, 0.62],
-                    back: [0.02, 0.38, 0.48, 0.62]
-                }),
+            const bottomGarmentMat = new THREE.MeshStandardMaterial({
+                map: unifiedBottomTex,
                 roughness: botRough,
                 metalness: botMetal,
                 bumpMap: bumpTexBottom,
@@ -1351,49 +1326,45 @@
             });
 
             const buttonTrimMat = new THREE.MeshStandardMaterial({
-                color: 0xcbd5e1,
+                color: 0xd1d5db,
                 roughness: 0.35,
-                metalness: 0.78
+                metalness: 0.75
             });
 
+            // Grounded placement: lower garment sits cleanly on a low stand near floor (y = 0.04)
+            const groundBaseY = 0.04;
+
             if (bottomSubtype === 'skirt') {
-                const skirtH = 0.62, skirtY = 0.76;
-                const skirtMat = new THREE.MeshStandardMaterial({
-                    map: buildVisionMappedGarmentTexture(botSegF, botSegB, bottomFrontSrc, bottomBackSrc, bottomColor, null),
-                    roughness: botRough,
-                    metalness: botMetal,
-                    bumpMap: bumpTexBottom,
-                    bumpScale: botBump,
-                    side: THREE.FrontSide
-                });
-                const skirtGeo = new THREE.CylinderGeometry(0.175, 0.28, skirtH, 96, 56, true);
+                const skirtH = 0.64;
+                const skirtCenterY = groundBaseY + skirtH * 0.5;
+                const skirtGeo = new THREE.CylinderGeometry(0.18, 0.29, skirtH, 96, 56, true);
                 const skPos = skirtGeo.attributes.position;
                 const skV = new THREE.Vector3();
                 for (let i = 0; i < skPos.count; i++) {
                     skV.fromBufferAttribute(skPos, i);
                     const t = (skV.y + skirtH / 2) / skirtH;
-                    const r = 0.28 * (1 - t) + 0.175 * t;
+                    const r = 0.29 * (1 - t) + 0.18 * t;
                     const rOrig = Math.hypot(skV.x, skV.z);
                     const nx = rOrig > 1e-6 ? skV.x / rOrig : 0;
                     const nz = rOrig > 1e-6 ? skV.z / rOrig : 0;
                     const theta = Math.atan2(nx, nz);
-                    const pleat = Math.cos(theta * 12) * 0.003 * drapeVal * (1 - t * 0.6);
+                    const pleat = Math.cos(theta * 12) * 0.0025 * drapeVal * (1 - t * 0.6);
                     skV.x = nx * (r + pleat);
                     skV.z = nz * (r + pleat) * 0.72;
-                    skV.y += skirtY;
+                    skV.y += skirtCenterY;
                     skPos.setXYZ(i, skV.x, skV.y, skV.z);
                 }
                 skirtGeo.computeVertexNormals();
-                const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
+                const skirtMesh = new THREE.Mesh(skirtGeo, bottomGarmentMat);
                 skirtMesh.castShadow = true;
                 skirtMesh.receiveShadow = true;
                 bottomMesh.add(skirtMesh);
                 bottomMesh.add(new THREE.Mesh(skirtGeo, innerLiningMat));
             } else {
+                const isShorts = bottomSubtype === 'shorts';
                 let subLegMult = 1.0;
                 let hemFlareMult = 1.0;
-                let totalH = 1.04;
-                let baseY = 0.02;
+                let totalH = isShorts ? 0.48 : 1.02;
 
                 if (bottomSubtype === 'wide_pants') {
                     subLegMult = 1.15;
@@ -1401,23 +1372,18 @@
                 } else if (bottomSubtype === 'slim_pants') {
                     subLegMult = 0.85;
                     hemFlareMult = 0.82;
-                } else if (bottomSubtype === 'shorts') {
-                    subLegMult = 1.05;
-                    hemFlareMult = 1.02;
-                    totalH = 0.50;
-                    baseY = 0.56;
                 }
 
-                const hasDualPants = dualView3DShapeParams && dualView3DShapeParams.category === 'bottom' && bottomSubtype !== 'skirt';
+                const hasDualPants = dualView3DShapeParams && dualView3DShapeParams.category === 'bottom';
                 const dp = hasDualPants ? dualView3DShapeParams : null;
 
-                const waistHalfW = dp ? dp.waistHalfW : (0.184 * (0.95 + 0.05 * subLegMult));
-                const hipDepthZ = waistHalfW * (dp ? dp.depthScaleZ : 0.56);
-                const crotchHeightFraction = dp ? (1.0 - dp.crotchRatio) : 0.60;
-                const crotchY = baseY + totalH * Math.min(0.68, Math.max(0.42, crotchHeightFraction));
-                const hipH = (baseY + totalH) - crotchY + 0.03;
+                const waistHalfW = dp ? dp.waistHalfW : (0.186 * (0.95 + 0.05 * subLegMult));
+                const hipDepthZ = waistHalfW * (dp ? dp.depthScaleZ : 0.58);
+                const crotchRatio = isShorts ? 0.52 : (dp ? dp.crotchRatio : 0.40);
+                const crotchY = groundBaseY + totalH * (1.0 - crotchRatio);
+                const hipH = (groundBaseY + totalH) - crotchY;
 
-                // A. Single Unified Pelvis / Hip / Waist Section
+                // Upper hip/waist section (tapers smoothly down to crotchY without overlapping box artifacts)
                 const hipGeo = new THREE.CylinderGeometry(1, 1, hipH, 96, 36, true);
                 const hPos = hipGeo.attributes.position;
                 const hv = new THREE.Vector3();
@@ -1428,25 +1394,26 @@
                     const nx = rOrig > 1e-6 ? hv.x / rOrig : 0;
                     const nz = rOrig > 1e-6 ? hv.z / rOrig : 0;
 
-                    const hipCurve = 1.04 - 0.06 * t;
+                    // Gentle hip curve widest at upper-mid hip (t ~ 0.65), slightly tucked at waist (t = 1)
+                    const hipCurve = 0.96 + 0.07 * Math.sin(t * Math.PI * 0.85);
                     hv.x = nx * waistHalfW * hipCurve;
                     hv.z = nz * hipDepthZ * hipCurve;
-                    hv.y = crotchY - 0.03 + hipH / 2 + hv.y;
+                    hv.y = crotchY + hipH / 2 + hv.y;
                     hPos.setXYZ(i, hv.x, hv.y, hv.z);
                 }
                 hipGeo.computeVertexNormals();
-                const hipMesh = new THREE.Mesh(hipGeo, hipMat);
+                const hipMesh = new THREE.Mesh(hipGeo, bottomGarmentMat);
                 hipMesh.castShadow = true;
                 hipMesh.receiveShadow = true;
                 bottomMesh.add(hipMesh);
                 bottomMesh.add(new THREE.Mesh(hipGeo, innerLiningMat));
 
-                // B. Two Distinct Left & Right Pant Legs with Dedicated Left/Right Textures
-                const legH = (crotchY - baseY) + 0.025;
+                // Left & Right Pant Legs meeting cleanly at crotchY
+                const legH = crotchY - groundBaseY;
                 const legOffset = dp ? dp.legOffset : (bottomSubtype === 'wide_pants' ? 0.112 : (bottomSubtype === 'slim_pants' ? 0.088 : 0.098));
-                const thighR = dp ? dp.thighR : (0.088 * subLegMult);
+                const thighR = dp ? dp.thighR : (0.090 * subLegMult);
                 const kneeR = dp ? dp.kneeR : (thighR * 0.93);
-                const hemR = dp ? dp.hemR : (0.080 * hemFlareMult * subLegMult);
+                const hemR = dp ? dp.hemR : (0.082 * hemFlareMult * subLegMult);
 
                 [-1, 1].forEach(side => {
                     const legGeo = new THREE.CylinderGeometry(1, 1, legH, 72, 64, true);
@@ -1455,7 +1422,7 @@
 
                     for (let i = 0; i < lPos.count; i++) {
                         lv.fromBufferAttribute(lPos, i);
-                        const t = (lv.y + legH / 2) / legH; // 0 = hem, 0.5 = knee, 1 = thigh/crotch
+                        const t = (lv.y + legH / 2) / legH; // 0 = bottom hem, 1 = crotch/thigh
                         const rOrig = Math.hypot(lv.x, lv.z);
                         const nx = rOrig > 1e-6 ? lv.x / rOrig : 0;
                         const nz = rOrig > 1e-6 ? lv.z / rOrig : 0;
@@ -1469,37 +1436,45 @@
                             const u = (t - 0.5) / 0.5;
                             curRx = kneeR * (1 - u) + thighR * u;
                         }
-                        const curRz = curRx * (dp ? (dp.depthScaleZ * 1.32) : 0.74);
-                        const crease = Math.cos(theta * 4) * (0.0014 * drapeVal) * Math.sin(t * Math.PI);
+                        const curRz = curRx * 0.78;
+                        const crease = Math.cos(theta * 4) * (0.0012 * drapeVal) * Math.sin(t * Math.PI);
 
                         lv.x = side * legOffset + nx * (curRx + crease);
                         lv.z = nz * (curRz + crease * 0.7);
-                        lv.y = baseY + legH / 2 + lv.y;
+                        lv.y = groundBaseY + legH / 2 + lv.y;
                         lPos.setXYZ(i, lv.x, lv.y, lv.z);
                     }
 
                     legGeo.computeVertexNormals();
-                    const legMat = side === -1 ? leftLegMat : rightLegMat;
-                    const legMesh = new THREE.Mesh(legGeo, legMat);
+                    const legMesh = new THREE.Mesh(legGeo, bottomGarmentMat);
                     legMesh.castShadow = true;
                     legMesh.receiveShadow = true;
                     bottomMesh.add(legMesh);
                     bottomMesh.add(new THREE.Mesh(legGeo, innerLiningMat));
                 });
 
-                // C. Tailored Pants Details (Cạp quần, Đỉa quần, Cúc, Khóa trước, Gấu quần)
+                // Clean Waistband & Button Trim without boxy overlay bars
                 const anat = (prof && prof.pantsAnatomy) ? prof.pantsAnatomy : {};
-                const detailsGroup = createPantsDetailSubmeshes(hipMat, buttonTrimMat, {
-                    totalH,
-                    baseY,
-                    waistHalfW,
-                    hipDepthZ,
-                    waistBandH: anat.waistBandHeight || 0.042,
-                    hasBeltLoops: anat.hasBeltLoops !== false,
-                    hasFrontFly: anat.hasFrontFly !== false,
-                    legCut: bottomSubtype
-                });
-                bottomMesh.add(detailsGroup);
+                const waistBandH = anat.waistBandHeight || 0.042;
+                const topY = groundBaseY + totalH;
+                const wbRx = waistHalfW * 0.975;
+                const wbRz = hipDepthZ * 0.975;
+                const waistBand = new THREE.Mesh(
+                    new THREE.CylinderGeometry(wbRx, wbRx * 1.005, waistBandH, 64, 1, true),
+                    bottomGarmentMat
+                );
+                waistBand.scale.z = wbRz / (wbRx || 0.18);
+                waistBand.position.set(0, topY - waistBandH * 0.5, 0);
+                waistBand.castShadow = true;
+                bottomMesh.add(waistBand);
+
+                const buttonMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.010, 0.010, 0.007, 24),
+                    buttonTrimMat
+                );
+                buttonMesh.rotation.x = Math.PI / 2;
+                buttonMesh.position.set(0.015, topY - waistBandH * 0.5, wbRz + 0.003);
+                bottomMesh.add(buttonMesh);
             }
 
             // Minimal studio floor disc
@@ -1525,8 +1500,8 @@
             if (mode === 'bottom') {
                 topToggle.checked = false;
                 bottomToggle.checked = true;
-                camera.position.set(0, 1.05, 2.9);
-                controls.target.set(0, 0.62, 0);
+                camera.position.set(0, 0.72, 2.35);
+                controls.target.set(0, 0.54, 0);
             } else if (mode === 'top') {
                 topToggle.checked = true;
                 bottomToggle.checked = false;
@@ -1695,7 +1670,7 @@
                 if (fSeg.detectedBottomSubtype === 'skirt' && bSeg.detectedBottomSubtype === 'skirt') {
                     subtype = 'skirt';
                     shapeLabel = 'Chân Váy Chữ A';
-                } else if (avgAspect > 0.86 || avgCrotch > 0.57) {
+                } else if (avgCrotch > 0.63 && avgAspect > 0.96) {
                     subtype = 'shorts';
                     shapeLabel = 'Quần Short Ngắn';
                     legMult = 1.06;
@@ -1797,8 +1772,8 @@
                 if (botToggle) botToggle.checked = true;
                 if (botSubSel) botSubSel.value = fused.subtype;
                 if (camera && controls) {
-                    camera.position.set(0, 0.96, 2.78);
-                    controls.target.set(0, 0.56, 0);
+                    camera.position.set(0, 0.72, 2.35);
+                    controls.target.set(0, 0.54, 0);
                     controls.update();
                 }
             } else {
