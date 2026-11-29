@@ -1468,60 +1468,131 @@
                 const isShorts = bottomSubtype === 'shorts';
                 let subLegMult = 1.0;
                 let hemFlareMult = 1.0;
-                const totalH = isShorts ? 0.50 : 1.04;
+                const totalH = isShorts ? 0.52 : 1.02;
 
                 if (bottomSubtype === 'wide_pants') {
-                    subLegMult = 1.15;
-                    hemFlareMult = 1.12;
+                    subLegMult = 1.14;
+                    hemFlareMult = 1.10;
                 } else if (bottomSubtype === 'slim_pants') {
-                    subLegMult = 0.85;
-                    hemFlareMult = 0.82;
+                    subLegMult = 0.86;
+                    hemFlareMult = 0.84;
                 }
 
-                const hasDualPants = dualView3DShapeParams && dualView3DShapeParams.category === 'bottom';
-                const dp = hasDualPants ? dualView3DShapeParams : null;
+                const refSeg = botSegF || botSegB || frontSegInfo || backSegInfo;
+                const dp = (dualView3DShapeParams && dualView3DShapeParams.category === 'bottom') ? dualView3DShapeParams : null;
 
-                const waistHalfW = dp ? dp.waistHalfW : (0.186 * (0.95 + 0.05 * subLegMult));
-                const hipDepthZ = waistHalfW * (dp ? dp.depthScaleZ : 0.58);
-                const crotchRatio = isShorts ? 0.50 : (dp ? dp.crotchRatio : 0.40);
-                const crotchT = 1.0 - crotchRatio; // normalized height (0 = hem, 1 = waist) where legs split
+                // Helper to sample profile arrays (0 = top waist, 1 = bottom hem) smoothly
+                const sampleProfile = (arr, vTopToBot) => {
+                    if (!arr || arr.length === 0) return null;
+                    const clamped = Math.max(0, Math.min(0.9999, vTopToBot));
+                    const idxF = clamped * (arr.length - 1);
+                    const i0 = Math.floor(idxF);
+                    const i1 = Math.min(arr.length - 1, i0 + 1);
+                    const frac = idxF - i0;
+                    return arr[i0] * (1 - frac) + arr[i1] * frac;
+                };
 
-                const legOffset = dp ? dp.legOffset : (bottomSubtype === 'wide_pants' ? 0.105 : (bottomSubtype === 'slim_pants' ? 0.084 : 0.092));
-                const thighR = dp ? dp.thighR : (0.092 * subLegMult);
-                const kneeR = dp ? dp.kneeR : (thighR * 0.93);
-                const hemR = dp ? dp.hemR : (0.084 * hemFlareMult * subLegMult);
+                // Blend front & back width profiles when both exist
+                const getBlendedTotalW = (vTopToBot) => {
+                    const fW = botSegF ? sampleProfile(botSegF.totalWidth, vTopToBot) : null;
+                    const bW = botSegB ? sampleProfile(botSegB.totalWidth, vTopToBot) : null;
+                    if (fW !== null && bW !== null) return fW * 0.55 + bW * 0.45;
+                    if (fW !== null) return fW;
+                    if (bW !== null) return bW;
+                    return null;
+                };
+
+                const getBlendedLegW = (side, vTopToBot) => {
+                    const key = side < 0 ? 'leftLegWidth' : 'rightLegWidth';
+                    const fL = botSegF ? sampleProfile(botSegF[key], vTopToBot) : null;
+                    const bL = botSegB ? sampleProfile(botSegB[key], vTopToBot) : null;
+                    if (fL !== null && bL !== null) return fL * 0.55 + bL * 0.45;
+                    if (fL !== null) return fL;
+                    if (bL !== null) return bL;
+                    return null;
+                };
+
+                const getBlendedLegCenter = (side, vTopToBot) => {
+                    const key = side < 0 ? 'leftLegCenter' : 'rightLegCenter';
+                    const fC = botSegF ? sampleProfile(botSegF[key], vTopToBot) : null;
+                    const bC = botSegB ? sampleProfile(botSegB[key], vTopToBot) : null;
+                    if (fC !== null && bC !== null) return fC * 0.55 + bC * 0.45;
+                    if (fC !== null) return fC;
+                    if (bC !== null) return bC;
+                    return null;
+                };
+
+                const rawWaistW = getBlendedTotalW(0.05) ?? 0.48;
+                const rawHipW = getBlendedTotalW(0.24) ?? Math.max(rawWaistW, 0.52);
+
+                // Calibrated waist & hip half-widths directly proportional to uploaded photo
+                const waistHalfW = refSeg
+                    ? Math.min(0.225, Math.max(0.145, 0.115 + rawWaistW * 0.165))
+                    : (dp ? dp.waistHalfW : (0.175 * (0.96 + 0.04 * subLegMult)));
+                const hipHalfW = refSeg
+                    ? Math.min(0.245, Math.max(waistHalfW * 0.98, 0.125 + rawHipW * 0.175))
+                    : Math.max(waistHalfW, 0.195 * (0.96 + 0.04 * subLegMult));
+
+                const hipDepthZ = hipHalfW * (dp ? dp.depthScaleZ : 0.54);
+                const waistDepthZ = waistHalfW * (dp ? dp.depthScaleZ : 0.52);
+
+                const rawCrotch = refSeg ? (refSeg.crotchRatio || 0.42) : (dp ? dp.crotchRatio : 0.40);
+                const crotchRatio = isShorts ? 0.52 : Math.min(0.54, Math.max(0.32, rawCrotch));
+                const crotchT = 1.0 - crotchRatio; // normalized height from hem (0) to waist (1)
 
                 const smoothstep = (edge0, edge1, x) => {
                     const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
                     return t * t * (3 - 2 * t);
                 };
 
-                // Build left and right legs with C2-smooth radius & stance transitions (zero step seams)
+                // Helper to compute exact 3D leg radius & center from uploaded photo at normalized height vNorm (0 = hem, 1 = waist)
+                const evalLegAtV = (side, vNorm) => {
+                    const vTopToBot = 1.0 - vNorm;
+                    const imgLegW = getBlendedLegW(side, vTopToBot);
+                    const imgLegC = getBlendedLegCenter(side, vTopToBot);
+
+                    let rx;
+                    if (imgLegW !== null) {
+                        // Scale leg width directly from photo silhouette while keeping realistic 3D tube volume
+                        rx = Math.min(0.118, Math.max(0.048, imgLegW * 0.34 * (0.88 + 0.12 * subLegMult)));
+                    } else {
+                        const baseR = 0.084 * subLegMult;
+                        const wKnee = smoothstep(0.05, crotchT * 0.65, vNorm);
+                        const wThigh = smoothstep(crotchT * 0.55, crotchT * 1.02, vNorm);
+                        rx = baseR * (0.86 * (1 - wKnee) + 0.96 * wKnee);
+                        rx = rx * (1 - wThigh) + (baseR * 1.06 * hemFlareMult) * wThigh;
+                    }
+
+                    const rz = rx * 0.78;
+                    const wHipBlend = smoothstep(crotchT * 0.72, 0.98, vNorm);
+
+                    let cx;
+                    if (imgLegC !== null) {
+                        cx = side * Math.min(0.115, Math.max(0.068, Math.abs(imgLegC) * 0.36 + rx * 0.42));
+                    } else {
+                        cx = side * (dp ? dp.legOffset : 0.088);
+                    }
+                    // Smoothly bring leg centers together toward hip center near waist so upper hip looks cohesive
+                    cx = cx * (1 - wHipBlend * 0.68);
+                    return { rx, rz, cx, wHipBlend };
+                };
+
+                // Build left and right legs with organic silhouette matching the uploaded photo
                 [-1, 1].forEach(side => {
-                    const radialSegs = 72;
-                    const heightSegs = 96;
+                    const radialSegs = 76;
+                    const heightSegs = 104;
                     const positions = [];
                     const uvs = [];
                     const indices = [];
 
                     for (let iy = 0; iy <= heightSegs; iy++) {
-                        const vNorm = iy / heightSegs; // 0 = hem, 1 = waist
+                        const vNorm = iy / heightSegs; // 0 = bottom hem, 1 = top waist
                         const y = groundBaseY + vNorm * totalH;
+                        const { rx, rz, cx, wHipBlend } = evalLegAtV(side, vNorm);
 
-                        // Smooth continuous profile from hem -> knee -> thigh -> hip
-                        const wKnee = smoothstep(0.05, crotchT * 0.65, vNorm);
-                        const wThigh = smoothstep(crotchT * 0.55, crotchT * 1.05, vNorm);
-                        const wHipBlend = smoothstep(crotchT * 0.85, 0.98, vNorm);
-
-                        let legRx = hemR * (1 - wKnee) + kneeR * wKnee;
-                        legRx = legRx * (1 - wThigh) + thighR * wThigh;
-                        legRx = legRx * (1 - wHipBlend) + (thighR * 0.92) * wHipBlend;
-                        const legRz = legRx * 0.82;
-
-                        // Natural stance + smooth upper convergence so both legs meet cleanly under the hip/crotch
-                        const stanceOut = side * ((1.0 - smoothstep(0.0, crotchT, vNorm)) * 0.012);
-                        const cx = side * legOffset * (1 - wHipBlend * 0.78) + stanceOut;
-                        const cz = 0;
+                        // Waist-to-hip contour envelope
+                        const hipEnv = waistHalfW * (1 - smoothstep(0.0, 0.25, vNorm)) + hipHalfW * smoothstep(0.0, 0.25, vNorm) * (1.0 - 0.04 * smoothstep(0.25, 1.0, vNorm));
+                        const depthEnv = waistDepthZ * (1 - smoothstep(0.0, 0.25, vNorm)) + hipDepthZ * smoothstep(0.0, 0.25, vNorm);
 
                         for (let ix = 0; ix <= radialSegs; ix++) {
                             const uFrac = ix / radialSegs;
@@ -1529,26 +1600,23 @@
                             const sinT = Math.sin(theta);
                             const cosT = Math.cos(theta);
 
-                            let px = cx + sinT * legRx;
-                            let pz = cz + cosT * legRz;
+                            let px = cx + sinT * rx;
+                            let pz = cosT * rz;
 
                             if (wHipBlend > 0) {
-                                // Keep outer side aligned with hip/waist while blending smoothly into hip depth
-                                const hipEnvelope = 0.96 + 0.05 * Math.sin(vNorm * Math.PI * 0.8);
-                                const outerTargetX = side * waistHalfW * hipEnvelope;
-                                const targetHipX = sinT * waistHalfW * hipEnvelope;
-                                const targetHipZ = cosT * hipDepthZ * hipEnvelope;
                                 const isOuter = (side * sinT) > 0;
-                                const blendedX = isOuter
-                                    ? (px * (1 - wHipBlend * 0.65) + outerTargetX * (wHipBlend * 0.65))
+                                const targetOuterX = side * hipEnv;
+                                const targetHipX = sinT * hipEnv;
+                                const targetHipZ = cosT * depthEnv;
+                                px = isOuter
+                                    ? (px * (1 - wHipBlend * 0.72) + targetOuterX * (wHipBlend * 0.72))
                                     : (px * (1 - wHipBlend * 0.85) + targetHipX * (wHipBlend * 0.85));
-                                px = blendedX;
                                 pz = pz * (1 - wHipBlend) + targetHipZ * wHipBlend;
                             }
 
-                            const fold = Math.cos(theta * 3 + vNorm * 2.5) * (0.0012 * drapeVal) * Math.sin(vNorm * Math.PI);
+                            const fold = Math.cos(theta * 3 + vNorm * 2.2) * (0.0010 * drapeVal) * Math.sin(vNorm * Math.PI);
                             px += sinT * fold;
-                            pz += cosT * fold * 0.75;
+                            pz += cosT * fold * 0.7;
 
                             positions.push(px, y, pz);
                             uvs.push(uFrac, vNorm);
@@ -1572,7 +1640,7 @@
                     legGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
                     legGeo.setIndex(indices);
                     legGeo.computeVertexNormals();
-                    applyNaturalFrontBackUVs(legGeo, groundBaseY, groundBaseY + totalH, 0, waistHalfW * 1.06);
+                    applyNaturalFrontBackUVs(legGeo, groundBaseY, groundBaseY + totalH, 0, hipHalfW * 1.05);
 
                     const legMesh = new THREE.Mesh(legGeo, bottomGarmentMat);
                     legMesh.castShadow = true;
@@ -1581,16 +1649,15 @@
                     bottomMesh.add(new THREE.Mesh(legGeo, innerLiningMat));
                 });
 
-                // Continuous hip/waist shell starting from crotch saddle up to waist (no hard bottom edge)
+                // Upper hip & waistband shell matching the uploaded photo's waist-to-hip width
                 const topY = groundBaseY + totalH;
-                const hipStartNorm = Math.max(0.25, crotchT * 0.82);
+                const hipStartNorm = Math.max(0.30, crotchT * 0.85);
                 const hipStartY = groundBaseY + hipStartNorm * totalH;
                 const yokeH = Math.max(0.05, topY - hipStartY);
                 const yokeCenterY = hipStartY + yokeH * 0.5;
 
-                const yokeGeo = new THREE.CylinderGeometry(1, 1, yokeH, 80, 32, true);
+                const yokeGeo = new THREE.CylinderGeometry(1, 1, yokeH, 84, 36, true);
                 const yPos = yokeGeo.attributes.position;
-                const yUv = yokeGeo.attributes.uv;
                 const yv = new THREE.Vector3();
                 for (let i = 0; i < yPos.count; i++) {
                     yv.fromBufferAttribute(yPos, i);
@@ -1600,22 +1667,24 @@
                     const nx = rOrig > 1e-6 ? yv.x / rOrig : 0;
                     const nz = rOrig > 1e-6 ? yv.z / rOrig : 0;
 
-                    const taperIn = smoothstep(0.0, 0.25, localT);
-                    const hipCurve = (0.95 + 0.05 * Math.sin(globalV * Math.PI * 0.8)) * (0.78 + 0.22 * taperIn);
-                    yv.x = nx * waistHalfW * hipCurve;
-                    yv.z = nz * hipDepthZ * hipCurve;
+                    // Interpolate width & depth from hip curve at bottom to waist band at top (localT -> 1)
+                    const wWaistBlend = smoothstep(0.68, 1.0, localT);
+                    const curHalfW = hipHalfW * (1 - wWaistBlend) + waistHalfW * wWaistBlend;
+                    const curDepthZ = hipDepthZ * (1 - wWaistBlend) + waistDepthZ * wWaistBlend;
+
+                    const taperBottom = smoothstep(0.0, 0.22, localT);
+                    yv.x = nx * curHalfW * (0.82 + 0.18 * taperBottom);
+                    yv.z = nz * curDepthZ * (0.82 + 0.18 * taperBottom);
                     yv.y += yokeCenterY;
                     yPos.setXYZ(i, yv.x, yv.y, yv.z);
-                    if (yUv) {
-                        yUv.setXY(i, yUv.getX(i), Math.max(0, Math.min(1, globalV)));
-                    }
                 }
                 yokeGeo.computeVertexNormals();
-                applyNaturalFrontBackUVs(yokeGeo, groundBaseY, topY, 0, waistHalfW * 1.06);
+                applyNaturalFrontBackUVs(yokeGeo, groundBaseY, topY, 0, hipHalfW * 1.05);
                 const yokeMesh = new THREE.Mesh(yokeGeo, bottomGarmentMat);
                 yokeMesh.castShadow = true;
                 yokeMesh.receiveShadow = true;
                 bottomMesh.add(yokeMesh);
+                bottomMesh.add(new THREE.Mesh(yokeGeo, innerLiningMat));
             }
 
             // Minimal studio floor disc
