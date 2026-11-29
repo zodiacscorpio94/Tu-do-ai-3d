@@ -21,7 +21,6 @@
             background-color: #f3f4f6;
             color: #111827;
         }
-        /* Đảm bảo chữ gõ trên nền trắng luôn đen rõ nét */
         input[type="text"], textarea, select {
             color: #000000 !important;
             background-color: #ffffff !important;
@@ -55,39 +54,43 @@
         }
     </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden">
+<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
 
-    <!-- Top Navigation Bar: Studio 3D + Wardrobe + AI Outfit Stylist -->
-    <header class="bg-white border-b border-gray-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm z-20">
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-gray-200 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm z-20">
         <div class="flex items-center gap-3">
             <div class="bg-blue-600 text-white p-2 rounded-lg">
                 <i data-lucide="layers" class="w-5 h-5"></i>
             </div>
             <div>
                 <h1 class="font-bold text-base sm:text-lg text-gray-900 leading-tight">AI Fashion 3D Studio <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold ml-1">WARDROBE & STYLIST</span></h1>
-                <p class="text-xs text-gray-500">Quét tách sản phẩm/nền • Lưu tủ đồ cá nhân • AI phối đồ thông minh</p>
+                <p class="text-xs text-gray-500">Quét tách sản phẩm/nền • Tủ đồ cá nhân • AI phối đồ thông minh</p>
             </div>
         </div>
 
-        <!-- Mode Switcher Tabs (Giao diện bên ngoài để dùng AI kết hợp outfit & tủ đồ) -->
+        <!-- Mode Switcher Tabs -->
         <div class="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200">
-            <button id="tabBtnStudio" onclick="switchWorkspaceTab('studio')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition">
+            <button id="tabBtnStudio" onclick="switchWorkspaceTab('studio')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition">
                 <i data-lucide="box" class="w-4 h-4"></i>
-                1. Studio Dựng Sản Phẩm
+                1. Studio 3D
             </button>
-            <button id="tabBtnStylist" onclick="switchWorkspaceTab('stylist')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition">
+            <button id="tabBtnStylist" onclick="switchWorkspaceTab('stylist')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition">
                 <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
-                2. Tủ Đồ & AI Phối Outfit
+                2. Tủ Đồ & AI Phối
                 <span id="wardrobeNavCount" class="bg-purple-100 text-purple-700 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
             </button>
         </div>
 
         <div class="flex items-center gap-2">
-            <button onclick="openSaveToWardrobeModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition shadow-sm">
-                <i data-lucide="folder-plus" class="w-4 h-4"></i>
-                Quét & Lưu Tủ Đồ
+            <button onclick="scrollTo3DViewport()" class="lg:hidden bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                Xem 3D
             </button>
-            <button onclick="openExportModal()" class="bg-gray-900 hover:bg-black text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
+            <button onclick="openSaveToWardrobeModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                Lưu Tủ Đồ
+            </button>
+            <button onclick="openExportModal()" class="bg-gray-900 hover:bg-black text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 Xuất 3D
             </button>
@@ -95,20 +98,76 @@
     </header>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 1: STUDIO DỰNG SẢN PHẨM & TÁCH SẢN PHẨM / PHÔNG NỀN              -->
+    <!-- VIEW 1: STUDIO 3D & KHUNG XEM 3D                                      -->
     <!-- ===================================================================== -->
-    <div id="studioWorkspace" class="flex-1 flex overflow-hidden">
+    <div id="studioWorkspace" class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         
-        <!-- Left Panel: Input & Front/Back Product Segmentation -->
-        <aside class="w-96 bg-white border-r border-gray-200 flex flex-col h-full overflow-y-auto">
-            <div class="p-5 space-y-4">
+        <!-- 3D Viewport -->
+        <main id="viewportSection" class="order-1 lg:order-2 w-full lg:flex-1 h-[430px] sm:h-[520px] lg:h-full shrink-0 flex flex-col relative bg-gray-200 border-b lg:border-b-0 border-gray-300">
+            
+            <!-- Top Floating Bar -->
+            <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div class="bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-xl shadow-sm border border-gray-200/90 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+                    <span class="text-[11px] font-semibold text-gray-700 hidden sm:inline">Góc nhìn:</span>
+                    <button onclick="setCameraView('front')" class="text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">Trước</button>
+                    <button onclick="setCameraView('back')" class="text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">Sau</button>
+                    <button onclick="setCameraView('threeQuarter')" class="text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">3/4</button>
+                    <div class="h-4 w-px bg-gray-300 mx-0.5"></div>
+                    <button id="autoRotateBtn" onclick="toggleAutoRotate()" class="text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 transition">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Xoay
+                    </button>
+                </div>
+
+                <button onclick="switchWorkspaceTab('stylist')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-xl shadow-sm text-[11px] sm:text-xs font-semibold flex items-center gap-1 pointer-events-auto transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    Tủ Đồ & AI Phối →
+                </button>
+            </div>
+
+            <!-- 3D Canvas Container -->
+            <div id="canvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing touch-none"></div>
+
+            <!-- Bottom Floating Bar: 3D Background Selector -->
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 bg-white/95 backdrop-blur-md px-3 py-2 rounded-2xl shadow-lg border border-gray-200 flex items-center gap-2.5 max-w-2xl w-[95%]">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="image" class="w-4 h-4 text-blue-600"></i>
+                    <span class="text-[11px] font-bold text-gray-900 uppercase">Nền:</span>
+                </div>
+                
+                <div class="flex items-center gap-1.5 overflow-x-auto py-0.5 flex-1">
+                    <button onclick="set3DBackground('studio_light')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-blue-600 bg-blue-50 text-blue-800 transition">
+                        Sáng
+                    </button>
+                    <button onclick="set3DBackground('studio_dark')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-gray-300 bg-gray-900 text-white hover:opacity-90 transition">
+                        Tối
+                    </button>
+                    <button onclick="set3DBackground('warm_beige')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-gray-300 bg-[#e8dfd5] text-gray-900 hover:opacity-90 transition">
+                        Be
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <label title="Chọn màu nền tùy ý" class="cursor-pointer flex items-center gap-1 text-[11px] font-medium text-gray-800 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-lg border border-gray-300">
+                        <span>Màu</span>
+                        <input type="color" id="customBgColor" value="#e5e7eb" onchange="setCustomSolidBackground(this.value)" class="w-4 h-4 rounded cursor-pointer border-0 p-0">
+                    </label>
+
+                    <label title="Tải ảnh nền cá nhân" class="cursor-pointer flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 transition">
+                        <i data-lucide="upload" class="w-3 h-3"></i>
+                        <span>Ảnh</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="uploadCustom3DBackground(event)">
+                    </label>
+                </div>
+            </div>
+        </main>
+
+        <!-- Control Panel -->
+        <aside class="order-2 lg:order-1 w-full lg:w-96 bg-white lg:border-r border-gray-200 flex flex-col lg:h-full lg:overflow-y-auto shrink-0">
+            <div class="p-4 sm:p-5 space-y-4">
                 
                 <!-- 1. Product Name & Prompt Input -->
                 <div class="space-y-2.5">
-                    <label class="block text-sm font-semibold text-gray-900 flex items-center justify-between">
-                        <span>1. Tên & Mô tả sản phẩm</span>
-                        <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Chữ đen rõ nét</span>
-                    </label>
+                    <label class="block text-sm font-semibold text-gray-900">1. Tên & Mô tả sản phẩm</label>
                     <input type="text" id="productNameInput" placeholder="Tên món đồ (VD: Quần jeans xanh ống suông)"
                         class="w-full px-3 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-blue-600">
                     <textarea id="promptInput" rows="2" 
@@ -128,7 +187,6 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
-                        <!-- Front Upload -->
                         <div onclick="document.getElementById('frontImageUpload').click()" 
                             class="border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-xl p-2.5 text-center cursor-pointer transition bg-gray-50 hover:bg-blue-50/30">
                             <input type="file" id="frontImageUpload" accept="image/*" class="hidden" onchange="handleSideUpload(event, 'front')">
@@ -139,7 +197,6 @@
                             </div>
                         </div>
 
-                        <!-- Back Upload -->
                         <div onclick="document.getElementById('backImageUpload').click()" 
                             class="border-2 border-dashed border-gray-300 hover:border-indigo-500 rounded-xl p-2.5 text-center cursor-pointer transition bg-gray-50 hover:bg-indigo-50/30">
                             <input type="file" id="backImageUpload" accept="image/*" class="hidden" onchange="handleSideUpload(event, 'back')">
@@ -151,7 +208,7 @@
                         </div>
                     </div>
 
-                    <!-- Processed Front & Back Preview (Product vs Background) -->
+                    <!-- Processed Front & Back Preview -->
                     <div id="sidesPreviewBox" class="hidden space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-gray-700">AI đã tách Sản phẩm khỏi Nền</span>
@@ -235,93 +292,46 @@
 
             </div>
         </aside>
-
-        <!-- Center & Right: 3D Viewport -->
-        <main class="flex-1 flex flex-col relative bg-gray-200">
-            
-            <!-- Top Floating Bar -->
-            <div class="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                <div class="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-sm border border-gray-200/80 flex items-center gap-2 pointer-events-auto">
-                    <span class="text-xs font-semibold text-gray-700">Góc nhìn:</span>
-                    <button onclick="setCameraView('front')" class="text-xs px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">Mặt trước</button>
-                    <button onclick="setCameraView('back')" class="text-xs px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">Mặt sau</button>
-                    <button onclick="setCameraView('threeQuarter')" class="text-xs px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-blue-50 hover:text-blue-700 font-medium text-gray-800 transition">Góc 3/4</button>
-                    <div class="h-4 w-px bg-gray-300 mx-1"></div>
-                    <button id="autoRotateBtn" onclick="toggleAutoRotate()" class="text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 transition">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tự xoay
-                    </button>
-                </div>
-
-                <button onclick="switchWorkspaceTab('stylist')" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-1.5 rounded-xl shadow-sm text-xs font-semibold flex items-center gap-1.5 pointer-events-auto transition">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    Mở Tủ Đồ & AI Phối Outfit →
-                </button>
-            </div>
-
-            <!-- 3D Canvas Container -->
-            <div id="canvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
-
-            <!-- Bottom Floating Bar: Custom 3D Background Selector -->
-            <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 bg-white/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg border border-gray-200 flex items-center gap-4 max-w-2xl w-[92%]">
-                <div class="flex items-center gap-2 shrink-0">
-                    <i data-lucide="image" class="w-4 h-4 text-blue-600"></i>
-                    <span class="text-xs font-bold text-gray-900 uppercase tracking-wide">Nền 3D:</span>
-                </div>
-                
-                <div class="flex items-center gap-2 overflow-x-auto py-0.5 flex-1">
-                    <button onclick="set3DBackground('studio_light')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-blue-600 bg-blue-50 text-blue-800 transition">
-                        Studio Sáng
-                    </button>
-                    <button onclick="set3DBackground('studio_dark')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-300 bg-gray-900 text-white hover:opacity-90 transition">
-                        Runway Tối
-                    </button>
-                    <button onclick="set3DBackground('warm_beige')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-300 bg-[#e8dfd5] text-gray-900 hover:opacity-90 transition">
-                        Showroom Be
-                    </button>
-                </div>
-
-                <div class="h-6 w-px bg-gray-300 shrink-0"></div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <label title="Chọn màu nền tùy ý" class="cursor-pointer flex items-center gap-1 text-xs font-medium text-gray-800 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg border border-gray-300">
-                        <span>Màu:</span>
-                        <input type="color" id="customBgColor" value="#e5e7eb" onchange="setCustomSolidBackground(this.value)" class="w-4 h-4 rounded cursor-pointer border-0 p-0">
-                    </label>
-
-                    <label title="Tải ảnh nền cá nhân" class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition">
-                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                        <span>Ảnh nền</span>
-                        <input type="file" accept="image/*" class="hidden" onchange="uploadCustom3DBackground(event)">
-                    </label>
-                </div>
-            </div>
-        </main>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 2: GIAO DIỆN BÊN NGOÀI - TỦ ĐỒ CÁ NHÂN & AI KẾT HỢP OUTFIT       -->
+    <!-- VIEW 2: TỦ ĐỒ CÁ NHÂN, QUẢN LÝ THƯ VIỆN & AI KẾT HỢP OUTFIT         -->
     <!-- ===================================================================== -->
-    <div id="stylistWorkspace" class="hidden flex-1 overflow-y-auto bg-gray-50 p-6">
+    <div id="stylistWorkspace" class="hidden flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6">
         <div class="max-w-7xl mx-auto space-y-6">
             
-            <!-- Banner Header -->
-            <div class="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Banner Header + Thư Viện Backup / Reset -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="bg-purple-100 text-purple-700 text-xs font-bold px-2.5 py-1 rounded-full">AI OUTFIT STYLIST</span>
-                        <span class="text-xs text-gray-500">Tự động lưu trữ bền vững trên trình duyệt</span>
+                        <span id="storageUsageBadge" class="text-xs bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded-full font-medium">Bộ nhớ tủ đồ: đang tính...</span>
                     </div>
-                    <h2 class="text-xl font-bold text-gray-900 mt-1.5">Tủ Đồ Cá Nhân & AI Gợi Ý Phối Outfit</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">Chọn từng sản phẩm đã lưu (Áo, Quần/Váy) hoặc để AI tự động kết hợp thành bộ trang phục hoàn chỉnh và thử trực tiếp lên mẫu 3D.</p>
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-900 mt-1.5">Tủ Đồ Cá Nhân & AI Gợi Ý Phối Outfit</h2>
+                    <p class="text-xs sm:text-sm text-gray-600 mt-0.5">Quản lý thư viện món đồ, chỉnh sửa tên/loại/phong cách, sao lưu file tủ đồ hoặc để AI tự động kết hợp outfit.</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="switchWorkspaceTab('studio')" class="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-semibold text-gray-800 flex items-center gap-2">
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchWorkspaceTab('studio')" class="px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800 flex items-center gap-1.5">
                         <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
-                        Thêm Sản Phẩm Mới
+                        Thêm Món Mới
                     </button>
-                    <button onclick="runAIOutfitCombiner()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                    <button onclick="exportWardrobeLibraryJSON()" title="Tải file sao lưu tủ đồ (.json)" class="px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                        <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i>
+                        Sao Lưu
+                    </button>
+                    <label title="Khôi phục tủ đồ từ file .json" class="cursor-pointer px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                        <i data-lucide="file-up" class="w-4 h-4 text-blue-600"></i>
+                        Nhập
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importWardrobeLibraryJSON(event)">
+                    </label>
+                    <button onclick="clearAllWardrobeItems()" title="Xóa toàn bộ tủ đồ" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+                        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                        Xóa Hết
+                    </button>
+                    <button onclick="runAIOutfitCombiner()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        AI Tự Động Phối Đồ Ngay
+                        AI Phối Đồ Ngay
                     </button>
                 </div>
             </div>
@@ -334,7 +344,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
                         <div class="flex items-center gap-2">
                             <i data-lucide="shirt" class="w-5 h-5 text-blue-600"></i>
-                            <h3 class="font-bold text-base text-gray-900">Tủ Đồ Đã Lưu (<span id="totalWardrobeItemsText">0</span> món)</h3>
+                            <h3 class="font-bold text-base text-gray-900">Thư Viện Tủ Đồ (<span id="totalWardrobeItemsText">0</span> món)</h3>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button onclick="filterWardrobe('all')" id="filterAllBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-900 text-white">Tất cả</button>
@@ -366,7 +376,6 @@
 
                         <!-- 2 Slots: Selected Top + Selected Bottom -->
                         <div class="grid grid-cols-2 gap-3">
-                            <!-- Top Slot -->
                             <div class="border-2 border-dashed border-gray-300 rounded-xl p-3 bg-gray-50 flex flex-col items-center text-center">
                                 <span class="text-[11px] font-bold uppercase text-blue-700 mb-2">1. Phần Áo (Top)</span>
                                 <div id="selectedTopSlotPreview" class="w-full h-32 rounded-lg checkerboard border border-gray-200 flex items-center justify-center overflow-hidden">
@@ -375,7 +384,6 @@
                                 <div id="selectedTopSlotName" class="text-xs font-semibold text-gray-900 mt-2 truncate w-full">--</div>
                             </div>
 
-                            <!-- Bottom Slot -->
                             <div class="border-2 border-dashed border-gray-300 rounded-xl p-3 bg-gray-50 flex flex-col items-center text-center">
                                 <span class="text-[11px] font-bold uppercase text-indigo-700 mb-2">2. Phần Quần / Váy</span>
                                 <div id="selectedBottomSlotPreview" class="w-full h-32 rounded-lg checkerboard border border-gray-200 flex items-center justify-center overflow-hidden">
@@ -392,7 +400,7 @@
                                 <span id="harmonyScoreBadge" class="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[11px]">Sẵn sàng</span>
                             </div>
                             <p id="aiStylistAdviceText" class="leading-relaxed">
-                                Bấm <strong>"AI Tự Động Phối Đồ Ngay"</strong> để AI tự chọn cặp Áo + Quần hài hòa nhất từ tủ đồ của bạn, hoặc bấm chọn thủ công từng món bên trái.
+                                Bấm <strong>"AI Phối Đồ Ngay"</strong> để AI tự chọn cặp Áo + Quần hài hòa nhất từ tủ đồ của bạn, hoặc bấm chọn thủ công từng món bên trái.
                             </p>
                         </div>
                     </div>
@@ -405,6 +413,50 @@
                     </div>
                 </div>
 
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Sửa Thông Tin Món Đồ Trong Tủ Đồ -->
+    <div id="editWardrobeModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200">
+            <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4 text-blue-600"></i>
+                    <h2 class="font-bold text-sm sm:text-base text-gray-900">Chỉnh Sửa Món Đồ Trong Tủ</h2>
+                </div>
+                <button onclick="closeEditWardrobeModal()" class="text-gray-500 hover:text-gray-900 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3.5">
+                <input type="hidden" id="editItemId">
+                <div>
+                    <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Tên món đồ</label>
+                    <input type="text" id="editItemName" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Phân loại</label>
+                        <select id="editItemCategory" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg">
+                            <option value="top">Áo (Top)</option>
+                            <option value="bottom">Quần / Váy (Bottom)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-900 uppercase mb-1">Phong cách</label>
+                        <select id="editItemStyle" class="w-full px-3 py-2 text-sm font-medium text-black border border-gray-300 rounded-lg">
+                            <option value="casual">Casual / Hằng ngày</option>
+                            <option value="smart_casual">Lịch sự / Công sở</option>
+                            <option value="streetwear">Streetwear</option>
+                            <option value="date">Tối giản / Hẹn hò</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button onclick="closeEditWardrobeModal()" class="px-4 py-2 border border-gray-300 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-50">Hủy</button>
+                    <button onclick="saveEditedWardrobeItem()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold">Lưu Thay Đổi</button>
+                </div>
             </div>
         </div>
     </div>
@@ -533,7 +585,7 @@
         lucide.createIcons();
 
         // ==========================================
-        // STATE & PERSISTENT WARDROBE STORAGE
+        // STATE & PERSISTENT WARDROBE LIBRARY
         // ==========================================
         const STORAGE_KEY = 'ai_fashion_3d_wardrobe_v1';
         let frontTextureCanvas = null;
@@ -542,7 +594,6 @@
         let backSegInfo = null;
         let showMaskOverlay = false;
 
-        // Riêng biệt texture cho Top & Bottom khi phối đồ từ tủ đồ
         let activeTopFrontImg = null;
         let activeTopBackImg = null;
         let activeBottomFrontImg = null;
@@ -553,6 +604,11 @@
         let selectedTopItem = null;
         let selectedBottomItem = null;
 
+        function scrollTo3DViewport() {
+            const vp = document.getElementById('viewportSection');
+            if (vp) vp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         function loadWardrobeFromStorage() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -560,7 +616,6 @@
             } catch (e) {
                 wardrobeItems = [];
             }
-            // Nếu tủ đồ trống lần đầu, nạp sẵn 2 mẫu mẫu cơ bản để người dùng có thể test AI phối đồ ngay
             if (wardrobeItems.length === 0) {
                 wardrobeItems = [
                     {
@@ -570,8 +625,8 @@
                         style: 'casual',
                         color: '#f8fafc',
                         material: 'cotton',
-                        frontDataUrl: createSampleGarmentDataUrl('top', '#f8fafc', 'Áo Thun Trắng'),
-                        backDataUrl: createSampleGarmentDataUrl('top', '#f1f5f9', 'Mặt Sau Áo'),
+                        frontDataUrl: createSampleGarmentDataUrl('top', '#f8fafc'),
+                        backDataUrl: createSampleGarmentDataUrl('top', '#f1f5f9'),
                         productRatio: 46.5,
                         bgRatio: 53.5
                     },
@@ -582,8 +637,8 @@
                         style: 'casual',
                         color: '#5c7692',
                         material: 'denim',
-                        frontDataUrl: createSampleGarmentDataUrl('bottom', '#5c7692', 'Jeans Trước'),
-                        backDataUrl: createSampleGarmentDataUrl('bottom', '#516a85', 'Jeans Sau'),
+                        frontDataUrl: createSampleGarmentDataUrl('bottom', '#5c7692'),
+                        backDataUrl: createSampleGarmentDataUrl('bottom', '#516a85'),
                         productRatio: 48.2,
                         bgRatio: 51.8
                     }
@@ -596,9 +651,13 @@
 
         function saveWardrobeToStorage() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobeItems));
+                const serialized = JSON.stringify(wardrobeItems);
+                localStorage.setItem(STORAGE_KEY, serialized);
+                const kb = Math.round((new Blob([serialized]).size / 1024) * 10) / 10;
+                const badge = document.getElementById('storageUsageBadge');
+                if (badge) badge.textContent = `Thư viện: ${kb} KB / ~5 MB`;
             } catch (e) {
-                console.warn('LocalStorage quota warning:', e);
+                alert('Bộ nhớ lưu trữ trình duyệt đã đầy. Hãy xuất file Sao Lưu (.json) hoặc xóa bớt món cũ.');
             }
             updateWardrobeCounters();
         }
@@ -609,7 +668,7 @@
             if (totalEl) totalEl.textContent = wardrobeItems.length;
         }
 
-        function createSampleGarmentDataUrl(cat, hex, label) {
+        function createSampleGarmentDataUrl(cat, hex) {
             const c = document.createElement('canvas');
             c.width = 200; c.height = 200;
             const ctx = c.getContext('2d');
@@ -629,8 +688,45 @@
             return c.toDataURL('image/png');
         }
 
+        function exportWardrobeLibraryJSON() {
+            const blob = new Blob([JSON.stringify(wardrobeItems, null, 2)], { type: 'application/json' });
+            triggerDownload(blob, `tu_do_3d_${new Date().toISOString().slice(0, 10)}.json`);
+        }
+
+        function importWardrobeLibraryJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) throw new Error('Invalid format');
+                    wardrobeItems = parsed;
+                    selectedTopItem = null;
+                    selectedBottomItem = null;
+                    saveWardrobeToStorage();
+                    renderWardrobeGrid();
+                    updateOutfitSlotsUI();
+                } catch (err) {
+                    alert('File tủ đồ .json không hợp lệ.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function clearAllWardrobeItems() {
+            if (!confirm('Xóa toàn bộ món đồ trong tủ đồ hiện tại?')) return;
+            wardrobeItems = [];
+            selectedTopItem = null;
+            selectedBottomItem = null;
+            saveWardrobeToStorage();
+            renderWardrobeGrid();
+            updateOutfitSlotsUI();
+        }
+
         // ==========================================
-        // WORKSPACE TABS (STUDIO vs TỦ ĐỒ & AI STYLIST)
+        // WORKSPACE TABS
         // ==========================================
         function switchWorkspaceTab(tab) {
             const studioEl = document.getElementById('studioWorkspace');
@@ -641,14 +737,14 @@
             if (tab === 'studio') {
                 studioEl.classList.remove('hidden');
                 stylistEl.classList.add('hidden');
-                btnStudio.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition";
-                btnStylist.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
-                onWindowResize();
+                btnStudio.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-xs flex items-center gap-1.5 transition";
+                btnStylist.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
+                setTimeout(onWindowResize, 50);
             } else {
                 studioEl.classList.add('hidden');
                 stylistEl.classList.remove('hidden');
-                btnStylist.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-purple-700 shadow-xs flex items-center gap-1.5 transition";
-                btnStudio.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
+                btnStylist.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-purple-700 shadow-xs flex items-center gap-1.5 transition";
+                btnStudio.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-1.5 transition";
                 renderWardrobeGrid();
             }
         }
@@ -666,11 +762,13 @@
             scene.background = new THREE.Color(0xf1f5f9);
             scene.fog = new THREE.Fog(0xf1f5f9, 8, 22);
 
-            camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+            const initW = Math.max(container.clientWidth, 300);
+            const initH = Math.max(container.clientHeight, 360);
+            camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
             camera.position.set(0, 1.15, 3.2);
 
             renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setSize(initW, initH);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -802,14 +900,12 @@
             const bumpTexBottom = createFabricBumpTexture(bottomMatType, drapeVal);
             const bumpTexTop = createFabricBumpTexture(topMatType, drapeVal);
 
-            // Xác định nguồn ảnh mặt trước/sau cho Áo và Quần
             const topFrontSrc = activeTopFrontImg || (currentCat === 'top' ? frontTextureCanvas : null);
             const topBackSrc = activeTopBackImg || (currentCat === 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
             const bottomFrontSrc = activeBottomFrontImg || (currentCat !== 'top' ? frontTextureCanvas : null);
             const bottomBackSrc = activeBottomBackImg || (currentCat !== 'top' ? (backTextureCanvas || frontTextureCanvas) : null);
 
-            // TOP MESH
             topMesh = new THREE.Group();
             topMesh.name = "Upper_Garment_Top";
             const topFrontMat = new THREE.MeshStandardMaterial({
@@ -849,7 +945,6 @@
                 topMesh.add(sleeve);
             });
 
-            // BOTTOM MESH
             bottomMesh = new THREE.Group();
             bottomMesh.name = "Lower_Garment_Bottom";
             const bottomFrontMat = new THREE.MeshStandardMaterial({
@@ -943,9 +1038,12 @@
         function onWindowResize() {
             const container = document.getElementById('canvasContainer');
             if (!container || !renderer) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
             camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setSize(w, h);
         }
 
         // ==========================================
@@ -981,6 +1079,7 @@
                     renderSegmentationStats();
                     sampleColorFromCanvas(alignedCanvas);
                     buildSmoothGarmentModel();
+                    scrollTo3DViewport();
                 };
                 img.src = e.target.result;
             };
@@ -1212,7 +1311,7 @@
         }
 
         // ==========================================
-        // 3. LƯU TỪNG SẢN PHẨM VÀO TỦ ĐỒ
+        // 3. LƯU & CHỈNH SỬA MÓN TRONG TỦ ĐỒ
         // ==========================================
         function openSaveToWardrobeModal() {
             const modal = document.getElementById('saveWardrobeModal');
@@ -1247,7 +1346,7 @@
             const color = category === 'top' ? document.getElementById('topColorPicker').value : document.getElementById('bottomColorPicker').value;
             const material = category === 'top' ? document.getElementById('topMaterialSelect').value : document.getElementById('bottomMaterialSelect').value;
 
-            const frontDataUrl = frontTextureCanvas ? frontTextureCanvas.toDataURL('image/png') : createSampleGarmentDataUrl(category, color, name);
+            const frontDataUrl = frontTextureCanvas ? frontTextureCanvas.toDataURL('image/png') : createSampleGarmentDataUrl(category, color);
             const backDataUrl = backTextureCanvas ? backTextureCanvas.toDataURL('image/png') : frontDataUrl;
 
             const newItem = {
@@ -1269,6 +1368,37 @@
             switchWorkspaceTab('stylist');
         }
 
+        function openEditWardrobeModal(id) {
+            const item = wardrobeItems.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('editItemId').value = item.id;
+            document.getElementById('editItemName').value = item.name;
+            document.getElementById('editItemCategory').value = item.category;
+            document.getElementById('editItemStyle').value = item.style || 'casual';
+            document.getElementById('editWardrobeModal').classList.remove('hidden');
+        }
+
+        function closeEditWardrobeModal() {
+            document.getElementById('editWardrobeModal').classList.add('hidden');
+        }
+
+        function saveEditedWardrobeItem() {
+            const id = document.getElementById('editItemId').value;
+            const item = wardrobeItems.find(i => i.id === id);
+            if (!item) return;
+            item.name = document.getElementById('editItemName').value.trim() || item.name;
+            item.category = document.getElementById('editItemCategory').value;
+            item.style = document.getElementById('editItemStyle').value;
+
+            if (selectedTopItem && selectedTopItem.id === id && item.category !== 'top') selectedTopItem = null;
+            if (selectedBottomItem && selectedBottomItem.id === id && item.category !== 'bottom') selectedBottomItem = null;
+
+            saveWardrobeToStorage();
+            renderWardrobeGrid();
+            updateOutfitSlotsUI();
+            closeEditWardrobeModal();
+        }
+
         // ==========================================
         // 4. TỦ ĐỒ & AI KẾT HỢP OUTFIT STYLIST
         // ==========================================
@@ -1287,7 +1417,7 @@
                 : wardrobeItems.filter(it => it.category === currentWardrobeFilter);
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-2 text-center py-10 text-sm text-gray-500">Chưa có sản phẩm nào trong mục này. Hãy lưu sản phẩm từ Studio!</div>`;
+                grid.innerHTML = `<div class="col-span-2 text-center py-10 text-sm text-gray-500">Chưa có sản phẩm nào trong mục này. Hãy lưu sản phẩm từ Studio hoặc Nhập file .json!</div>`;
                 return;
             }
 
@@ -1305,9 +1435,14 @@
                         <div class="flex-1 min-w-0 space-y-1.5">
                             <div class="flex items-center justify-between gap-1">
                                 ${catBadge}
-                                <button onclick="deleteWardrobeItem('${item.id}')" title="Xóa khỏi tủ đồ" class="text-gray-400 hover:text-rose-600 p-0.5">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openEditWardrobeModal('${item.id}')" title="Sửa thông tin" class="text-gray-400 hover:text-blue-600 p-0.5">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="deleteWardrobeItem('${item.id}')" title="Xóa khỏi tủ đồ" class="text-gray-400 hover:text-rose-600 p-0.5">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="font-bold text-xs text-gray-900 truncate">${item.name}</div>
                             <div class="flex items-center gap-1.5 text-[11px] text-gray-500">
@@ -1365,7 +1500,7 @@
         }
 
         function hexToRgb(hex) {
-            const clean = hex.replace('#', '');
+            const clean = (hex || '#808080').replace('#', '');
             return {
                 r: parseInt(clean.substring(0, 2), 16) || 128,
                 g: parseInt(clean.substring(2, 4), 16) || 128,
@@ -1380,14 +1515,11 @@
 
             if (tops.length === 0 || bottoms.length === 0) {
                 document.getElementById('aiStylistAdviceText').innerHTML =
-                    `Tủ đồ của bạn cần có ít nhất <strong>1 Áo (Top)</strong> và <strong>1 Quần/Váy (Bottom)</strong> để AI ghép bộ. Hãy lưu thêm món còn thiếu ở tab Studio nhé!`;
+                    `Tủ đồ của bạn cần có ít nhất <strong>1 Áo (Top)</strong> và <strong>1 Quần/Váy (Bottom)</strong> để AI ghép bộ. Hãy lưu thêm món còn thiếu ở Studio nhé!`;
                 return;
             }
 
-            // Chấm điểm tương phản sáng/tối & hài hòa màu sắc giữa các cặp Áo + Quần trong tủ đồ
-            let bestPair = { top: tops[0], bottom: bottoms[0], score: 75 };
             let candidates = [];
-
             for (const t of tops) {
                 for (const b of bottoms) {
                     const c1 = hexToRgb(t.color);
@@ -1404,10 +1536,9 @@
                 }
             }
 
-            // Sắp xếp điểm cao nhất và xoay vòng nhẹ nếu bấm lại nhiều lần
             candidates.sort((a, b) => b.score - a.score);
             const topPickIdx = Math.floor(Math.random() * Math.min(2, candidates.length));
-            bestPair = candidates[topPickIdx];
+            const bestPair = candidates[topPickIdx];
 
             selectedTopItem = bestPair.top;
             selectedBottomItem = bestPair.bottom;
@@ -1449,10 +1580,14 @@
 
             Promise.all(promises).then(() => {
                 switchWorkspaceTab('studio');
-                camera.position.set(0, 1.25, 3.6);
-                controls.target.set(0, 1.0, 0);
-                controls.update();
-                buildSmoothGarmentModel();
+                setTimeout(() => {
+                    onWindowResize();
+                    camera.position.set(0, 1.25, 3.6);
+                    controls.target.set(0, 1.0, 0);
+                    controls.update();
+                    buildSmoothGarmentModel();
+                    scrollTo3DViewport();
+                }, 60);
             });
         }
 
@@ -1543,9 +1678,9 @@
         function updateAutoRotateBtn() {
             const btn = document.getElementById('autoRotateBtn');
             if (autoRotate) {
-                btn.className = "text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 transition";
+                btn.className = "text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 transition";
             } else {
-                btn.className = "text-xs px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 font-medium flex items-center gap-1 transition";
+                btn.className = "text-[11px] sm:text-xs px-2 py-1 rounded-lg bg-gray-100 text-gray-700 font-medium flex items-center gap-1 transition";
             }
         }
 
