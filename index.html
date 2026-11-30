@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>3D Garment Studio & Wardrobe Catalog — index.html</title>
+<title>3D Garment Studio & Wardrobe Catalog</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -146,17 +146,6 @@
     letter-spacing: -0.01em;
   }
 
-  .brand-badge {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-  }
-
   .top-actions {
     display: flex;
     align-items: center;
@@ -179,7 +168,7 @@
     margin: 0 auto;
     padding: 20px;
     display: grid;
-    grid-template-columns: 360px 1fr;
+    grid-template-columns: 380px 1fr;
     gap: 20px;
     align-items: start;
   }
@@ -214,25 +203,96 @@
     justify-content: space-between;
   }
 
-  /* Upload & Flat-lay processing */
-  .dropzone {
+  /* Dual Front & Back Upload Cards */
+  .dual-upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .side-upload-card {
     border: 1.5px dashed var(--border-strong);
     border-radius: var(--radius-md);
-    padding: 16px;
-    text-align: center;
+    padding: 10px;
     background: var(--surface-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     transition: border-color 0.15s ease, background 0.15s ease;
   }
 
-  .dropzone.dragover {
+  .side-upload-card.dragover {
     border-color: var(--accent);
     background: var(--surface-muted);
   }
 
-  .dropzone p {
-    margin: 6px 0 10px 0;
+  .side-upload-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .side-upload-head span.req {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
     color: var(--text-secondary);
-    font-size: 13px;
+  }
+
+  .side-preview-box {
+    width: 100%;
+    height: 136px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background-color: #ffffff;
+    background-image: linear-gradient(45deg, #f3f4f6 25%, transparent 25%),
+      linear-gradient(-45deg, #f3f4f6 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f3f4f6 75%),
+      linear-gradient(-45deg, transparent 75%, #f3f4f6 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .side-preview-box canvas {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .side-preview-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .side-card-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .side-card-btns button {
+    flex: 1;
+    font-size: 12px;
+    padding: 5px 8px;
   }
 
   .field-row {
@@ -259,40 +319,6 @@
     font-weight: 600;
     color: var(--text-secondary);
     margin-bottom: 4px;
-  }
-
-  .preview-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 12px;
-  }
-
-  .preview-box {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 8px;
-    background: var(--surface-subtle);
-    text-align: center;
-  }
-
-  .preview-box .cap {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-  }
-
-  .preview-box canvas,
-  .preview-box img {
-    max-width: 100%;
-    height: 120px;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
   }
 
   .dup-alert {
@@ -349,6 +375,16 @@
     font-weight: 600;
   }
 
+  .quick-angles {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .quick-angles button {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
   .canvas-frame {
     position: relative;
     width: 100%;
@@ -380,6 +416,7 @@
     height: 100%;
     display: block;
     cursor: grab;
+    touch-action: none;
   }
 
   .canvas-frame canvas:active {
@@ -401,7 +438,7 @@
 
   .viewport-chip {
     pointer-events: auto;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(6px);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -452,7 +489,7 @@
 
   .wardrobe-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
     gap: 12px;
   }
 
@@ -477,9 +514,15 @@
     box-shadow: 0 0 0 1px var(--accent);
   }
 
+  .garment-thumbs-dual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
   .garment-thumb {
     width: 100%;
-    height: 128px;
+    height: 112px;
     border-radius: var(--radius-sm);
     background: var(--surface-subtle);
     border: 1px solid var(--border);
@@ -494,6 +537,19 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+  }
+
+  .garment-thumb .side-badge {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
   }
 
   .tag-pill {
@@ -666,7 +722,6 @@
   <header class="topbar">
     <div class="brand">
       <span>3D Wardrobe & Garment Studio</span>
-      <span class="brand-badge">index.html</span>
     </div>
     <div class="top-actions">
       <span class="status-pill" id="wardrobeCountPill">0 món trong tủ</span>
@@ -680,21 +735,51 @@
   </header>
 
   <main class="app-shell">
-    <!-- Left Column: Flat-lay Upload, Background Removal, Duplicate Check & Measurements -->
+    <!-- Left Column: Dual Front + Back Flat-lay Upload, Auto-Crop, Background Removal & Measurements -->
     <div>
       <section class="panel">
-        <h2 class="panel-title">1. Nhập Ảnh Flat-lay & Tách Nền</h2>
-        <div class="dropzone" id="dropzone">
-          <strong>Tải ảnh trang phục chụp trải phẳng (flat-lay)</strong>
-          <p>Hỗ trợ JPG, PNG, WebP. Tự động tách nền sàn/nền đơn sắc và kiểm tra trùng mặt trước/sau.</p>
-          <input type="file" id="fileInput" accept="image/*" hidden />
-          <button type="button" class="primary" id="chooseFileBtn">Chọn ảnh từ thiết bị</button>
+        <h2 class="panel-title">1. Nhập Ảnh Mặt Trước & Mặt Sau</h2>
+
+        <div class="dual-upload-grid">
+          <!-- Front Upload Card -->
+          <div class="side-upload-card" id="frontDropzone">
+            <div class="side-upload-head">
+              <span>Mặt trước</span>
+              <span class="req">Front</span>
+            </div>
+            <div class="side-preview-box">
+              <canvas id="frontCutoutCanvas" width="240" height="240"></canvas>
+              <div class="side-preview-empty" id="frontEmptyHint">Kéo thả hoặc chọn ảnh mặt trước</div>
+            </div>
+            <input type="file" id="frontFileInput" accept="image/*" hidden />
+            <div class="side-card-btns">
+              <button type="button" class="primary" id="chooseFrontBtn">Chọn ảnh trước</button>
+              <button type="button" id="clearFrontBtn" title="Xoá mặt trước">✕</button>
+            </div>
+          </div>
+
+          <!-- Back Upload Card -->
+          <div class="side-upload-card" id="backDropzone">
+            <div class="side-upload-head">
+              <span>Mặt sau</span>
+              <span class="req">Back</span>
+            </div>
+            <div class="side-preview-box">
+              <canvas id="backCutoutCanvas" width="240" height="240"></canvas>
+              <div class="side-preview-empty" id="backEmptyHint">Kéo thả hoặc chọn ảnh mặt sau</div>
+            </div>
+            <input type="file" id="backFileInput" accept="image/*" hidden />
+            <div class="side-card-btns">
+              <button type="button" class="primary" id="chooseBackBtn">Chọn ảnh sau</button>
+              <button type="button" id="clearBackBtn" title="Xoá mặt sau">✕</button>
+            </div>
+          </div>
         </div>
 
         <div class="field-row">
           <div class="field-group">
             <label for="garmentName">Tên trang phục</label>
-            <input type="text" id="garmentName" placeholder="VD: Áo thun cotton xám" />
+            <input type="text" id="garmentName" placeholder="VD: Quần jeans ống suông" />
           </div>
           <div class="field-group">
             <label for="garmentCategory">Loại trang phục</label>
@@ -706,23 +791,14 @@
           </div>
         </div>
 
-        <div class="field-row">
-          <div class="field-group">
-            <label for="garmentSide">Mặt chụp</label>
-            <select id="garmentSide">
-              <option value="front">Mặt trước (Front)</option>
-              <option value="back">Mặt sau (Back)</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="garmentFabric">Chất liệu & Độ rủ</label>
-            <select id="garmentFabric">
-              <option value="cotton">Cotton dệt kim (mềm, rủ vừa)</option>
-              <option value="linen">Linen / Thô (đứng phom, ít co giãn)</option>
-              <option value="knit">Len / Ribbed knit (co giãn, dày)</option>
-              <option value="denim">Denim / Kaki (dày, cứng cáp)</option>
-            </select>
-          </div>
+        <div class="field-group">
+          <label for="garmentFabric">Chất liệu & Độ rủ</label>
+          <select id="garmentFabric">
+            <option value="cotton">Cotton dệt kim (mềm, rủ vừa)</option>
+            <option value="linen">Linen / Thô (đứng phom, ít co giãn)</option>
+            <option value="knit">Len / Ribbed knit (co giãn, dày)</option>
+            <option value="denim">Denim / Kaki (dày, cứng cáp)</option>
+          </select>
         </div>
 
         <div class="field-row-3">
@@ -745,21 +821,10 @@
           <input type="range" id="bgTolerance" min="8" max="90" value="34" />
         </div>
 
-        <div class="preview-pair">
-          <div class="preview-box">
-            <div class="cap">Ảnh gốc (Flat-lay)</div>
-            <img id="origPreview" alt="Ảnh gốc" />
-          </div>
-          <div class="preview-box">
-            <div class="cap">Sau tách nền</div>
-            <canvas id="cutoutCanvas" width="320" height="240"></canvas>
-          </div>
-        </div>
-
         <div class="dup-alert" id="dupAlert"></div>
 
         <div style="margin-top: 12px; display: flex; gap: 8px;">
-          <button type="button" class="primary" id="saveGarmentBtn" style="flex: 1;">Lưu vào tủ đồ</button>
+          <button type="button" class="primary" id="saveGarmentBtn" style="flex: 1;">Lưu vào tủ đồ (Trước + Sau)</button>
           <button type="button" id="clearDraftBtn">Làm mới</button>
         </div>
       </section>
@@ -804,6 +869,12 @@
             <button type="button" id="tabOutfit3d" data-mode="outfit">3D Phối đồ (Outfit)</button>
           </div>
 
+          <div class="quick-angles">
+            <button type="button" id="viewFrontBtn" title="Xoay về mặt trước (0°)">Trước</button>
+            <button type="button" id="viewSideBtn" title="Xoay góc nghiêng 3D (42°)">Góc 3D</button>
+            <button type="button" id="viewBackBtn" title="Xoay ra mặt sau (180°)">Sau</button>
+          </div>
+
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <label for="bgPresetSelect" class="muted">Nền 3D:</label>
             <select id="bgPresetSelect" style="width:auto; padding:5px 9px; font-size:12.5px;">
@@ -812,26 +883,26 @@
               <option value="bg-studio-grad">Studio Gradient</option>
               <option value="bg-warm-linen">Linen sáng ấm</option>
             </select>
-            <button type="button" id="resetCameraBtn">Đặt lại góc nhìn</button>
+            <button type="button" id="resetCameraBtn">Đặt lại</button>
           </div>
         </div>
 
         <div class="canvas-frame bg-white" id="viewportFrame">
           <canvas id="scene3dCanvas" width="960" height="520"></canvas>
           <div class="viewport-overlay-bar">
-            <div class="viewport-chip" id="modelInfoChip">Kéo chuột để xoay 360° • Cuộn để phóng to/thu nhỏ</div>
+            <div class="viewport-chip" id="modelInfoChip">Kéo chuột/vuốt để xoay 360° • Cuộn để phóng to</div>
             <div class="viewport-chip" id="dimsInfoChip">Kích thước: —</div>
           </div>
         </div>
 
         <div class="controls-strip">
           <div class="slider-box">
-            <label><span>Xoay ngang (Yaw)</span><span class="val" id="yawVal">0°</span></label>
-            <input type="range" id="yawSlider" min="-180" max="180" value="0" />
+            <label><span>Xoay ngang (Yaw)</span><span class="val" id="yawVal">24°</span></label>
+            <input type="range" id="yawSlider" min="-180" max="180" value="24" />
           </div>
           <div class="slider-box">
-            <label><span>Nghiêng dọc (Pitch)</span><span class="val" id="pitchVal">6°</span></label>
-            <input type="range" id="pitchSlider" min="-45" max="45" value="6" />
+            <label><span>Nghiêng dọc (Pitch)</span><span class="val" id="pitchVal">8°</span></label>
+            <input type="range" id="pitchSlider" min="-45" max="45" value="8" />
           </div>
           <div class="slider-box">
             <label><span>Độ rủ & Nếp gấp</span><span class="val" id="drapeVal">45%</span></label>
@@ -873,17 +944,17 @@
       <div class="setting-item">
         <label class="check-row">
           <input type="checkbox" id="optAutoBgRemove" checked />
-          Tự động tách nền flat-lay khi tải ảnh
+          Tự động tách nền & cắt sát viền trang phục
         </label>
-        <p>Lấy mẫu màu nền quanh viền ảnh để loại bỏ nền sàn hoặc nền trắng/xám phẳng.</p>
+        <p>Tách nền sàn/nền đơn sắc từ viền ảnh, sau đó tự động cắt sát vùng trang phục để không bị khoảng trống thừa trên mô hình 3D.</p>
       </div>
 
       <div class="setting-item">
         <label class="check-row">
           <input type="checkbox" id="optDupCheck" checked />
-          Cảnh báo trùng ảnh mặt trước / mặt sau
+          Cảnh báo trùng ảnh giữa mặt trước / mặt sau / tủ đồ
         </label>
-        <p>So sánh chữ ký ảnh (average hash + histogram màu) để phát hiện ảnh trùng hoặc cặp mặt trước/sau cùng món.</p>
+        <p>Phát hiện nếu bạn tải nhầm cùng một ảnh cho cả mặt trước và mặt sau, hoặc món đồ đã có sẵn trong tủ.</p>
       </div>
 
       <div class="setting-item">
@@ -891,7 +962,7 @@
           <input type="checkbox" id="optWireframeOverlay" />
           Hiển thị lưới cấu trúc 3D (Mesh / Fold lines)
         </label>
-        <p>Hiển thị đường lưới cong và nếp gấp vải trên bề mặt mô hình 3D.</p>
+        <p>Hiển thị đường lưới cong và độ dày khối 3D trên bề mặt mô hình.</p>
       </div>
 
       <div class="setting-item">
@@ -899,12 +970,12 @@
           <input type="checkbox" id="optAutoRotate" />
           Tự động xoay trưng bày 360°
         </label>
-        <p>Nhẹ nhàng xoay mô hình trang phục để kiểm tra độ rủ và các mặt.</p>
+        <p>Nhẹ nhàng xoay mô hình trang phục qua cả mặt trước và mặt sau.</p>
       </div>
 
       <div class="setting-item">
         <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Quản lý dữ liệu tủ đồ (LocalStorage)</div>
-        <p style="margin-bottom:10px;">Dữ liệu ảnh đã tách nền, thông số cm và bộ phối đồ được lưu cục bộ trên trình duyệt.</p>
+        <p style="margin-bottom:10px;">Dữ liệu ảnh mặt trước/sau đã tách nền, thông số cm và bộ phối đồ được lưu cục bộ trên trình duyệt.</p>
         <button type="button" class="danger" id="resetWardrobeBtn" style="width:100%;">Xoá toàn bộ tủ đồ</button>
       </div>
     </aside>
@@ -912,8 +983,8 @@
 
 <script>
 (function () {
-  const STORAGE_KEY = "wardrobe_3d_studio_v1";
-  const SETTINGS_KEY = "wardrobe_3d_settings_v1";
+  const STORAGE_KEY = "wardrobe_3d_studio_v2";
+  const SETTINGS_KEY = "wardrobe_3d_settings_v2";
 
   const state = {
     items: [],
@@ -921,15 +992,12 @@
     mode: "single", // "single" | "outfit"
     outfit: { top: null, bottom: null, outerwear: null },
     draft: {
-      origDataUrl: null,
-      cutoutDataUrl: null,
-      hash: null,
-      dominantRgb: [120, 120, 120],
-      matchedItem: null
+      front: { origDataUrl: null, cutoutDataUrl: null, hash: null, dominantRgb: null, aspectRatio: 0.72 },
+      back: { origDataUrl: null, cutoutDataUrl: null, hash: null, dominantRgb: null, aspectRatio: 0.72 }
     },
     camera: {
-      yaw: 0,
-      pitch: 6,
+      yaw: 24,
+      pitch: 8,
       drape: 45,
       zoom: 1.0
     },
@@ -942,7 +1010,6 @@
     }
   };
 
-  // DOM References
   const $ = (id) => document.getElementById(id);
 
   function loadPersisted() {
@@ -1039,59 +1106,92 @@
     render3D();
   });
 
-  // File Upload & Flood-Fill Background Removal
-  const dropzone = $("dropzone");
-  const fileInput = $("fileInput");
+  // Dual Front & Back Upload Setup
+  function bindSideUploader(side) {
+    const dropzone = $(side === "front" ? "frontDropzone" : "backDropzone");
+    const fileInput = $(side === "front" ? "frontFileInput" : "backFileInput");
+    const chooseBtn = $(side === "front" ? "chooseFrontBtn" : "chooseBackBtn");
+    const clearBtn = $(side === "front" ? "clearFrontBtn" : "clearBackBtn");
 
-  $("chooseFileBtn").addEventListener("click", () => fileInput.click());
+    chooseBtn.addEventListener("click", () => fileInput.click());
 
-  dropzone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropzone.classList.add("dragover");
-  });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
 
-  dropzone.addEventListener("dragleave", () => {
-    dropzone.classList.remove("dragover");
-  });
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
 
-  dropzone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropzone.classList.remove("dragover");
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) handleImageFile(file);
-  });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleSideFile(side, file);
+    });
 
-  fileInput.addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (file) handleImageFile(file);
-  });
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleSideFile(side, file);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      clearSideDraft(side);
+      runDuplicateCheck();
+    });
+  }
+
+  bindSideUploader("front");
+  bindSideUploader("back");
 
   $("bgTolerance").addEventListener("input", (e) => {
     $("tolVal").textContent = e.target.value;
-    if (state.draft.origDataUrl) {
-      processFlatLayImage(state.draft.origDataUrl, Number(e.target.value));
+    const tol = Number(e.target.value);
+    if (state.draft.front.origDataUrl) {
+      processFlatLayImage("front", state.draft.front.origDataUrl, tol);
+    }
+    if (state.draft.back.origDataUrl) {
+      processFlatLayImage("back", state.draft.back.origDataUrl, tol);
     }
   });
 
-  function handleImageFile(file) {
+  function handleSideFile(side, file) {
     if (!file.type.startsWith("image/")) return;
     if (!$("garmentName").value.trim()) {
-      $("garmentName").value = file.name.replace(/\.[^/.]+$/, "");
+      const cleanName = file.name
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[-_ ]?(front|back|truoc|sau)$/i, "")
+        .trim();
+      $("garmentName").value = cleanName || file.name.replace(/\.[^/.]+$/, "");
     }
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target.result;
-      state.draft.origDataUrl = dataUrl;
-      $("origPreview").src = dataUrl;
-      processFlatLayImage(dataUrl, Number($("bgTolerance").value));
+      state.draft[side].origDataUrl = dataUrl;
+      processFlatLayImage(side, dataUrl, Number($("bgTolerance").value));
     };
     reader.readAsDataURL(file);
   }
 
+  function clearSideDraft(side) {
+    state.draft[side] = {
+      origDataUrl: null,
+      cutoutDataUrl: null,
+      hash: null,
+      dominantRgb: null,
+      aspectRatio: 0.72
+    };
+    const canvas = $(side === "front" ? "frontCutoutCanvas" : "backCutoutCanvas");
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    $(side === "front" ? "frontEmptyHint" : "backEmptyHint").style.display = "flex";
+    $(side === "front" ? "frontFileInput" : "backFileInput").value = "";
+  }
+
   function sampleBorderColor(data, w, h) {
     const samples = [];
-    const stepX = Math.max(1, Math.floor(w / 24));
-    const stepY = Math.max(1, Math.floor(h / 24));
+    const stepX = Math.max(1, Math.floor(w / 28));
+    const stepY = Math.max(1, Math.floor(h / 28));
 
     for (let x = 0; x < w; x += stepX) {
       samples.push([x, 0], [x, h - 1]);
@@ -1118,18 +1218,55 @@
     return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
   }
 
-  function processFlatLayImage(dataUrl, tolerance) {
+  // Trim transparent margins tightly so the 3D UV map covers the actual garment silhouette without squishing!
+  function trimTransparentCanvas(srcCanvas) {
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    const ctx = srcCanvas.getContext("2d");
+    const px = ctx.getImageData(0, 0, w, h).data;
+
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const a = px[(y * w + x) * 4 + 3];
+        if (a > 24) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      return srcCanvas;
+    }
+
+    const pad = 4;
+    const sx = Math.max(0, minX - pad);
+    const sy = Math.max(0, minY - pad);
+    const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
+    const sh = Math.min(h - sy, maxY - minY + 1 + pad * 2);
+
+    const out = document.createElement("canvas");
+    out.width = sw;
+    out.height = sh;
+    out.getContext("2d").drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    return out;
+  }
+
+  function processFlatLayImage(side, dataUrl, tolerance) {
     const img = new Image();
     img.onload = () => {
-      const maxDim = 560;
+      const maxDim = 600;
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const w = Math.max(1, Math.round(img.width * scale));
       const h = Math.max(1, Math.round(img.height * scale));
 
-      const cutCanvas = $("cutoutCanvas");
-      cutCanvas.width = w;
-      cutCanvas.height = h;
-      const ctx = cutCanvas.getContext("2d");
+      const workCanvas = document.createElement("canvas");
+      workCanvas.width = w;
+      workCanvas.height = h;
+      const ctx = workCanvas.getContext("2d");
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
 
@@ -1138,7 +1275,6 @@
         const px = imgData.data;
         const [bgR, bgG, bgB] = sampleBorderColor(px, w, h);
 
-        // Flood-fill from image border so enclosed fabric details (like collars/patterns) stay intact
         const visited = new Uint8Array(w * h);
         const queue = new Int32Array(w * h);
         let head = 0, tail = 0;
@@ -1182,18 +1318,38 @@
         ctx.putImageData(imgData, 0, 0);
       }
 
-      const cutoutDataUrl = cutCanvas.toDataURL("image/png");
-      state.draft.cutoutDataUrl = cutoutDataUrl;
-      const sig = computeSignature(cutCanvas);
-      state.draft.hash = sig.hash;
-      state.draft.dominantRgb = sig.dominantRgb;
+      const trimmed = trimTransparentCanvas(workCanvas);
+      const previewCanvas = $(side === "front" ? "frontCutoutCanvas" : "backCutoutCanvas");
+      previewCanvas.width = trimmed.width;
+      previewCanvas.height = trimmed.height;
+      const pctx = previewCanvas.getContext("2d");
+      pctx.clearRect(0, 0, trimmed.width, trimmed.height);
+      pctx.drawImage(trimmed, 0, 0);
 
-      runDuplicateCheck(sig);
+      $(side === "front" ? "frontEmptyHint" : "backEmptyHint").style.display = "none";
+
+      const cutoutDataUrl = trimmed.toDataURL("image/png");
+      const sig = computeSignature(trimmed);
+
+      state.draft[side].cutoutDataUrl = cutoutDataUrl;
+      state.draft[side].hash = sig.hash;
+      state.draft[side].dominantRgb = sig.dominantRgb;
+      state.draft[side].aspectRatio = trimmed.width / Math.max(1, trimmed.height);
+
+      // Auto-suggest category & realistic proportions from cropped garment aspect ratio
+      if (side === "front" && state.draft[side].aspectRatio < 0.56) {
+        $("garmentCategory").value = "bottom";
+        if (Number($("dimLength").value) === 68) {
+          $("dimLength").value = 102;
+          $("dimShoulder").value = 44;
+        }
+      }
+
+      runDuplicateCheck();
     };
     img.src = dataUrl;
   }
 
-  // Average Hash + Dominant Color for Front/Back & Duplicate Detection
   function computeSignature(canvas) {
     const small = document.createElement("canvas");
     small.width = 8;
@@ -1237,21 +1393,37 @@
     return diff;
   }
 
-  function runDuplicateCheck(sig) {
+  function runDuplicateCheck() {
     const alertBox = $("dupAlert");
     alertBox.className = "dup-alert";
-    state.draft.matchedItem = null;
 
-    if (!state.settings.dupCheck || state.items.length === 0) return;
+    if (!state.settings.dupCheck) return;
+
+    // 1. Check if Front and Back uploaded in draft are identical photos
+    if (state.draft.front.hash && state.draft.back.hash) {
+      const fbDist = hammingDist(state.draft.front.hash, state.draft.back.hash);
+      if (fbDist <= 3) {
+        alertBox.className = "dup-alert active";
+        alertBox.innerHTML = `<strong>Cảnh báo trùng ảnh Trước & Sau:</strong> Ảnh mặt trước và mặt sau bạn vừa tải giống hệt nhau (sai khác ${fbDist}/64). Hãy kiểm tra lại ảnh mặt sau.`;
+        return;
+      }
+    }
+
+    // 2. Check against existing items in wardrobe
+    const activeHash = state.draft.front.hash || state.draft.back.hash;
+    const activeRgb = state.draft.front.dominantRgb || state.draft.back.dominantRgb;
+    if (!activeHash || !activeRgb || state.items.length === 0) return;
 
     let bestMatch = null;
     let bestScore = Infinity;
 
     for (const item of state.items) {
-      const hDist = hammingDist(sig.hash, item.hash);
+      const targetHash = item.frontHash || item.hash;
+      const targetRgb = item.dominantRgb || [120, 120, 120];
+      const hDist = hammingDist(activeHash, targetHash);
       const cDist = colorDist(
-        sig.dominantRgb[0], sig.dominantRgb[1], sig.dominantRgb[2],
-        item.dominantRgb[0], item.dominantRgb[1], item.dominantRgb[2]
+        activeRgb[0], activeRgb[1], activeRgb[2],
+        targetRgb[0], targetRgb[1], targetRgb[2]
       );
       const combined = hDist + cDist * 0.12;
       if (combined < bestScore) {
@@ -1260,43 +1432,47 @@
       }
     }
 
-    if (bestMatch && bestMatch.hDist <= 8) {
-      state.draft.matchedItem = bestMatch.item;
+    if (bestMatch && bestMatch.hDist <= 6) {
       alertBox.className = "dup-alert active";
-      alertBox.innerHTML = `<strong>Phát hiện ảnh tương đồng / cặp mặt trước-sau:</strong> Khớp cao với <strong>${escapeHtml(bestMatch.item.name)}</strong> (${bestMatch.item.side === "front" ? "Mặt trước" : "Mặt sau"}, sai khác hash: ${bestMatch.hDist}/64). Hãy xác nhận mặt chụp trước khi lưu.`;
-    } else if (bestMatch && bestMatch.cDist < 28 && bestMatch.hDist <= 18) {
-      state.draft.matchedItem = bestMatch.item;
-      alertBox.className = "dup-alert active ok";
-      alertBox.innerHTML = `<strong>Gợi ý cùng bộ/món:</strong> Màu sắc và phom dáng khá gần với <strong>${escapeHtml(bestMatch.item.name)}</strong>. Có thể là mặt còn lại (trước/sau) của cùng trang phục.`;
+      alertBox.innerHTML = `<strong>Phát hiện món đồ trùng trong tủ:</strong> Ảnh này rất giống <strong>${escapeHtml(bestMatch.item.name)}</strong> đã lưu trước đó.`;
     }
   }
 
   $("saveGarmentBtn").addEventListener("click", () => {
-    if (!state.draft.cutoutDataUrl) {
-      alert("Vui lòng chọn ảnh trang phục trước khi lưu.");
+    const hasFront = Boolean(state.draft.front.cutoutDataUrl);
+    const hasBack = Boolean(state.draft.back.cutoutDataUrl);
+
+    if (!hasFront && !hasBack) {
+      alert("Vui lòng chọn ít nhất ảnh mặt trước hoặc mặt sau trước khi lưu.");
       return;
     }
 
     const name = $("garmentName").value.trim() || `Trang phục #${state.items.length + 1}`;
     const category = $("garmentCategory").value;
-    const side = $("garmentSide").value;
     const fabric = $("garmentFabric").value;
     const lengthCm = parseFloat($("dimLength").value) || 68;
     const shoulderCm = parseFloat($("dimShoulder").value) || 48;
     const thicknessMm = parseFloat($("dimThickness").value) || 1.8;
 
+    const frontImageUrl = state.draft.front.cutoutDataUrl || state.draft.back.cutoutDataUrl;
+    const backImageUrl = state.draft.back.cutoutDataUrl || null;
+    const aspectRatio = hasFront
+      ? state.draft.front.aspectRatio
+      : state.draft.back.aspectRatio;
+
     const newItem = {
       id: "g_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       name,
       category,
-      side,
       fabric,
       lengthCm,
       shoulderCm,
       thicknessMm,
-      imageUrl: state.draft.cutoutDataUrl,
-      hash: state.draft.hash,
-      dominantRgb: state.draft.dominantRgb
+      aspectRatio,
+      frontImageUrl,
+      backImageUrl,
+      frontHash: state.draft.front.hash || state.draft.back.hash,
+      dominantRgb: state.draft.front.dominantRgb || state.draft.back.dominantRgb || [120, 120, 120]
     };
 
     state.items.unshift(newItem);
@@ -1311,19 +1487,10 @@
   });
 
   function resetDraft() {
-    state.draft = {
-      origDataUrl: null,
-      cutoutDataUrl: null,
-      hash: null,
-      dominantRgb: [120, 120, 120],
-      matchedItem: null
-    };
+    clearSideDraft("front");
+    clearSideDraft("back");
     $("garmentName").value = "";
-    $("origPreview").removeAttribute("src");
-    const c = $("cutoutCanvas");
-    c.getContext("2d").clearRect(0, 0, c.width, c.height);
     $("dupAlert").className = "dup-alert";
-    fileInput.value = "";
   }
 
   $("clearDraftBtn").addEventListener("click", resetDraft);
@@ -1342,20 +1509,32 @@
     }
 
     const catLabel = { top: "Áo", bottom: "Quần", outerwear: "Áo khoác" };
-    const sideLabel = { front: "Trước", back: "Sau" };
 
     grid.innerHTML = filtered
       .map((item) => {
         const isSelected = item.id === state.selectedId;
+        const frontSrc = item.frontImageUrl || item.imageUrl;
+        const backSrc = item.backImageUrl || null;
         return `
           <div class="garment-card ${isSelected ? "selected" : ""}">
-            <div class="garment-thumb">
-              <img src="${item.imageUrl}" alt="${escapeHtml(item.name)}" />
+            <div class="garment-thumbs-dual">
+              <div class="garment-thumb">
+                <span class="side-badge">Trước</span>
+                <img src="${frontSrc}" alt="${escapeHtml(item.name)} trước" />
+              </div>
+              <div class="garment-thumb">
+                <span class="side-badge">Sau</span>
+                ${
+                  backSrc
+                    ? `<img src="${backSrc}" alt="${escapeHtml(item.name)} sau" />`
+                    : `<span class="muted" style="font-size:11px;">Chưa có</span>`
+                }
+              </div>
             </div>
             <div class="garment-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
               <span class="tag-pill">${catLabel[item.category] || item.category}</span>
-              <span class="tag-pill">${sideLabel[item.side] || item.side}</span>
+              <span class="tag-pill">${backSrc ? "Đủ 2 mặt" : "1 mặt"}</span>
             </div>
             <div class="garment-meta">${item.lengthCm}×${item.shoulderCm} cm • ${item.thicknessMm} mm</div>
             <div class="card-actions">
@@ -1436,8 +1615,9 @@
     for (const s of slots) {
       const item = state.items.find((i) => i.id === state.outfit[s.key]);
       $(s.lblId).textContent = item ? `${item.lengthCm}cm` : "—";
-      $(s.prevId).innerHTML = item
-        ? `<img src="${item.imageUrl}" alt="${escapeHtml(item.name)}" />`
+      const thumb = item ? (item.frontImageUrl || item.imageUrl) : null;
+      $(s.prevId).innerHTML = thumb
+        ? `<img src="${thumb}" alt="${escapeHtml(item.name)}" />`
         : `Chưa chọn`;
     }
   }
@@ -1465,7 +1645,6 @@
           t.dominantRgb[0], t.dominantRgb[1], t.dominantRgb[2],
           b.dominantRgb[0], b.dominantRgb[1], b.dominantRgb[2]
         );
-        // Contrast score: medium-high color contrast works cleanly for most wardrobes
         const contrastScore = Math.min(cDist, 180) / 180;
         const propRatio = b.lengthCm / Math.max(30, t.lengthCm);
         const propScore = 1 - Math.min(1, Math.abs(propRatio - 1.45));
@@ -1500,7 +1679,7 @@
     render3D();
   });
 
-  // Mode Tabs & Camera Sliders + Drag Orbit
+  // Mode Tabs & Quick Angles + Camera Sliders + Mouse/Touch Orbit
   function setMode(mode) {
     state.mode = mode;
     $("tabSingle3d").classList.toggle("active", mode === "single");
@@ -1510,6 +1689,25 @@
 
   $("tabSingle3d").addEventListener("click", () => setMode("single"));
   $("tabOutfit3d").addEventListener("click", () => setMode("outfit"));
+
+  $("viewFrontBtn").addEventListener("click", () => {
+    state.camera.yaw = 0;
+    syncSlidersFromCamera();
+    render3D();
+  });
+
+  $("viewSideBtn").addEventListener("click", () => {
+    state.camera.yaw = 36;
+    state.camera.pitch = 8;
+    syncSlidersFromCamera();
+    render3D();
+  });
+
+  $("viewBackBtn").addEventListener("click", () => {
+    state.camera.yaw = 180;
+    syncSlidersFromCamera();
+    render3D();
+  });
 
   function syncSlidersFromCamera() {
     $("yawSlider").value = Math.round(state.camera.yaw);
@@ -1548,34 +1746,36 @@
   });
 
   $("resetCameraBtn").addEventListener("click", () => {
-    state.camera = { yaw: 0, pitch: 6, drape: 45, zoom: 1.0 };
+    state.camera = { yaw: 24, pitch: 8, drape: 45, zoom: 1.0 };
     syncSlidersFromCamera();
     render3D();
   });
 
-  // Mouse Drag Rotation & Wheel Zoom on 3D Canvas
+  // Pointer (Mouse + Mobile Touch) Rotation & Wheel Zoom
   const sceneCanvas = $("scene3dCanvas");
   let isDragging = false;
   let lastX = 0, lastY = 0;
 
-  sceneCanvas.addEventListener("mousedown", (e) => {
+  sceneCanvas.addEventListener("pointerdown", (e) => {
     isDragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
+    sceneCanvas.setPointerCapture(e.pointerId);
   });
 
-  window.addEventListener("mouseup", () => {
+  sceneCanvas.addEventListener("pointerup", (e) => {
     isDragging = false;
+    try { sceneCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
   });
 
-  window.addEventListener("mousemove", (e) => {
+  sceneCanvas.addEventListener("pointermove", (e) => {
     if (!isDragging) return;
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
 
-    state.camera.yaw = ((state.camera.yaw + dx * 0.45 + 540) % 360) - 180;
+    state.camera.yaw = ((state.camera.yaw + dx * 0.5 + 540) % 360) - 180;
     state.camera.pitch = Math.max(-45, Math.min(45, state.camera.pitch + dy * 0.35));
     syncSlidersFromCamera();
     render3D();
@@ -1589,13 +1789,30 @@
     render3D();
   }, { passive: false });
 
-  // Procedural 3D Fabric Strip Mesh Renderer (Perspective Projection + Shading + Drape Folds)
+  // High-Resolution Responsive Canvas Sizing (fixes mobile tall aspect distortion)
+  function ensureResponsiveCanvasSize() {
+    const frame = $("viewportFrame");
+    const rect = frame.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.max(300, Math.round(rect.width * dpr));
+    const targetH = Math.max(300, Math.round(rect.height * dpr));
+    if (sceneCanvas.width !== targetW || sceneCanvas.height !== targetH) {
+      sceneCanvas.width = targetW;
+      sceneCanvas.height = targetH;
+    }
+  }
+
+  window.addEventListener("resize", render3D);
+
+  // Image Cache & Natural Aspect Ratio Detection
   const imageCache = new Map();
 
   function getLoadedImage(url, onReady) {
+    if (!url) return null;
     if (imageCache.has(url)) {
       const cached = imageCache.get(url);
       if (cached.complete && cached.naturalWidth > 0) return cached;
+      return null;
     }
     const img = new Image();
     img.onload = () => {
@@ -1607,49 +1824,82 @@
     return null;
   }
 
-  function project3D(x, y, z, yawDeg, pitchDeg, zoom, cx, cy, fov) {
-    const yaw = (yawDeg * Math.PI) / 180;
-    const pitch = (pitchDeg * Math.PI) / 180;
+  // True 3D Textured Mesh Renderer with Front + Back + Sculpted Garment Depth
+  function computeGarmentDimensions(item, frontImg, backImg, widthScale, heightScale, viewportW, viewportH) {
+    const activeImg = frontImg || backImg;
+    const imgAspect =
+      activeImg && activeImg.naturalWidth > 0 && activeImg.naturalHeight > 0
+        ? activeImg.naturalWidth / activeImg.naturalHeight
+        : item.aspectRatio || (item.shoulderCm / Math.max(20, item.lengthCm));
 
-    // Rotate around Y
-    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
-    const z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    // Preserve true garment proportion from the cropped silhouette while respecting user cm ratio
+    const cmAspect = Math.max(0.32, Math.min(1.45, item.shoulderCm / Math.max(25, item.lengthCm)));
+    const blendedAspect = activeImg ? imgAspect * 0.72 + cmAspect * 0.28 : cmAspect;
 
-    // Rotate around X
-    const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
-    const z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch) + 520;
+    const maxH = Math.min(viewportH * 0.68, 360) * heightScale;
+    const maxW = Math.min(viewportW * 0.62, 340) * widthScale;
 
-    const scale = (fov / Math.max(120, z2)) * zoom;
-    return {
-      sx: cx + x1 * scale,
-      sy: cy + y2 * scale,
-      z: z2,
-      scale
-    };
+    let baseH = maxH;
+    let baseW = baseH * blendedAspect;
+    if (baseW > maxW) {
+      baseW = maxW;
+      baseH = baseW / Math.max(0.28, blendedAspect);
+    }
+
+    // Realistic 3D torso/leg depth proportional to width & fabric thickness
+    const depthHalf = Math.max(18, Math.min(baseW * 0.26, 46)) + (item.thicknessMm || 1.8) * 1.6;
+    return { baseW, baseH, depthHalf };
   }
 
-  function draw3DGarmentMesh(ctx, item, offsetY, widthScale, heightScale, cx, cy, fov) {
-    const img = getLoadedImage(item.imageUrl, render3D);
-    const yawRad = (state.camera.yaw * Math.PI) / 180;
-    const facingFactor = Math.cos(yawRad); // +1 front, -1 back
+  function draw3DGarmentMesh(ctx, item, offsetY, widthScale, heightScale, cx, cy, fov, vpW, vpH) {
+    const frontUrl = item.frontImageUrl || item.imageUrl;
+    const backUrl = item.backImageUrl || null;
 
-    const baseW = Math.max(110, Math.min(250, item.shoulderCm * 3.4)) * widthScale;
-    const baseH = Math.max(130, Math.min(310, item.lengthCm * 3.2)) * heightScale;
-    const drapeAmp = (state.camera.drape / 100) * 14;
-    const cols = 16;
+    const frontImg = getLoadedImage(frontUrl, render3D);
+    const backImg = backUrl ? getLoadedImage(backUrl, render3D) : null;
 
+    const { baseW, baseH, depthHalf } = computeGarmentDimensions(
+      item,
+      frontImg,
+      backImg,
+      widthScale,
+      heightScale,
+      vpW,
+      vpH
+    );
+
+    const drapeAmp = (state.camera.drape / 100) * 10;
+    const cols = 18;
     const topY = offsetY - baseH * 0.5;
     const botY = offsetY + baseH * 0.5;
 
-    // Subtle ground shadow
+    const yawRad = (state.camera.yaw * Math.PI) / 180;
+    const pitchRad = (state.camera.pitch * Math.PI) / 180;
+
+    function projectPt(x, y, z) {
+      const x1 = x * Math.cos(yawRad) + z * Math.sin(yawRad);
+      const z1 = -x * Math.sin(yawRad) + z * Math.cos(yawRad);
+      const y2 = y * Math.cos(pitchRad) - z1 * Math.sin(pitchRad);
+      const z2 = y * Math.sin(pitchRad) + z1 * Math.cos(pitchRad);
+      const scale = (fov / Math.max(160, z2 + 560)) * state.camera.zoom;
+      return {
+        x: x1,
+        y: y2,
+        z: z2,
+        sx: cx + x1 * scale,
+        sy: cy + y2 * scale
+      };
+    }
+
+    // Ground ellipse shadow
     ctx.save();
     ctx.fillStyle = "rgba(17, 19, 24, 0.08)";
     ctx.beginPath();
     ctx.ellipse(
       cx,
-      cy + offsetY + baseH * 0.54,
-      baseW * 0.45 * state.camera.zoom,
-      11 * state.camera.zoom,
+      cy + offsetY + baseH * 0.53,
+      baseW * 0.44 * state.camera.zoom,
+      10 * state.camera.zoom,
       0,
       0,
       Math.PI * 2
@@ -1657,120 +1907,216 @@
     ctx.fill();
     ctx.restore();
 
+    const panels = [];
+    const fallbackRgb = item.dominantRgb || [125, 130, 140];
+
     for (let c = 0; c < cols; c++) {
       const u0 = c / cols;
       const u1 = (c + 1) / cols;
+      const theta0 = (u0 - 0.5) * Math.PI;
+      const theta1 = (u1 - 0.5) * Math.PI;
+      const midTheta = (theta0 + theta1) * 0.5;
 
-      const x0 = (u0 - 0.5) * baseW;
-      const x1 = (u1 - 0.5) * baseW;
+      const x0 = Math.sin(theta0) * (baseW * 0.5);
+      const x1 = Math.sin(theta1) * (baseW * 0.5);
 
-      // Cylinder-like torso wrap + cloth drape folds
-      const cylZ0 = Math.cos((u0 - 0.5) * Math.PI) * 26;
-      const cylZ1 = Math.cos((u1 - 0.5) * Math.PI) * 26;
-
+      // Soft organic cloth folds along garment
       const fold0 = Math.sin(u0 * Math.PI * 5) * drapeAmp * 0.45;
       const fold1 = Math.sin(u1 * Math.PI * 5) * drapeAmp * 0.45;
 
-      const pTL = project3D(x0, topY, cylZ0 + fold0 * 0.3, state.camera.yaw, state.camera.pitch, state.camera.zoom, cx, cy, fov);
-      const pTR = project3D(x1, topY, cylZ1 + fold1 * 0.3, state.camera.yaw, state.camera.pitch, state.camera.zoom, cx, cy, fov);
-      const pBR = project3D(x1, botY, cylZ1 + fold1, state.camera.yaw, state.camera.pitch, state.camera.zoom, cx, cy, fov);
-      const pBL = project3D(x0, botY, cylZ0 + fold0, state.camera.yaw, state.camera.pitch, state.camera.zoom, cx, cy, fov);
+      // Front 3D shell (+Z)
+      const fz0 = Math.cos(theta0) * depthHalf + fold0 * 0.3;
+      const fz1 = Math.cos(theta1) * depthHalf + fold1 * 0.3;
+      const fTL = projectPt(x0, topY, fz0);
+      const fTR = projectPt(x1, topY, fz1);
+      const fBR = projectPt(x1, botY, fz1 + fold1 * 0.65);
+      const fBL = projectPt(x0, botY, fz0 + fold0 * 0.65);
 
-      // Draw textured strip if image is ready, else shaded fabric fallback
-      if (img && img.complete && img.naturalWidth > 0) {
-        drawTexturedQuad(ctx, img, u0, u1, pTL, pTR, pBR, pBL, facingFactor < 0);
-      } else {
-        const [r, g, b] = item.dominantRgb || [130, 136, 145];
-        ctx.fillStyle = `rgb(${r},${g},${b})`;
+      const fFacing = Math.cos(midTheta + yawRad);
+      if (fFacing > -0.18) {
+        panels.push({
+          depth: (fTL.z + fTR.z + fBR.z + fBL.z) * 0.25,
+          pts: [fTL, fTR, fBR, fBL],
+          img: frontImg,
+          u0,
+          u1,
+          mirror: false,
+          fallbackRgb,
+          shade: Math.cos(midTheta) * 0.12 + Math.cos(u0 * Math.PI * 5) * (state.camera.drape / 100) * 0.06
+        });
+      }
+
+      // Back 3D shell (-Z)
+      const bz0 = -Math.cos(theta0) * depthHalf - fold0 * 0.3;
+      const bz1 = -Math.cos(theta1) * depthHalf - fold1 * 0.3;
+      const bTL = projectPt(x0, topY, bz0);
+      const bTR = projectPt(x1, topY, bz1);
+      const bBR = projectPt(x1, botY, bz1 - fold1 * 0.65);
+      const bBL = projectPt(x0, botY, bz0 - fold0 * 0.65);
+
+      const bFacing = -Math.cos(midTheta + yawRad);
+      if (bFacing > -0.18) {
+        // If user provided a back photo, render it directly (unmirrored so back pockets/prints read accurately);
+        // otherwise mirror the front silhouette cleanly as a shaded back shell.
+        const effectiveBackImg = backImg || frontImg;
+        const shouldMirror = !backImg;
+        panels.push({
+          depth: (bTL.z + bTR.z + bBR.z + bBL.z) * 0.25,
+          pts: [bTL, bTR, bBR, bBL],
+          img: effectiveBackImg,
+          u0,
+          u1,
+          mirror: shouldMirror,
+          fallbackRgb,
+          shade: Math.cos(midTheta) * 0.1 - (backImg ? 0.03 : 0.14)
+        });
+      }
+    }
+
+    // Side seam thickness walls (gives solid 3D body at 45°–90° side angles)
+    const sideSteps = 5;
+    for (let s = 0; s < sideSteps; s++) {
+      const zA = (1 - (s / sideSteps) * 2) * depthHalf * 0.92;
+      const zB = (1 - ((s + 1) / sideSteps) * 2) * depthHalf * 0.92;
+      const xEdge = baseW * 0.495;
+
+      const rTL = projectPt(xEdge, topY, zA);
+      const rTR = projectPt(xEdge, topY, zB);
+      const rBR = projectPt(xEdge, botY, zB);
+      const rBL = projectPt(xEdge, botY, zA);
+      panels.push({
+        depth: (rTL.z + rTR.z + rBR.z + rBL.z) * 0.25,
+        pts: [rTL, rTR, rBR, rBL],
+        img: null,
+        fallbackRgb,
+        shade: -0.16
+      });
+
+      const lTL = projectPt(-xEdge, topY, zB);
+      const lTR = projectPt(-xEdge, topY, zA);
+      const lBR = projectPt(-xEdge, botY, zA);
+      const lBL = projectPt(-xEdge, botY, zB);
+      panels.push({
+        depth: (lTL.z + lTR.z + lBR.z + lBL.z) * 0.25,
+        pts: [lTL, lTR, lBR, lBL],
+        img: null,
+        fallbackRgb,
+        shade: -0.2
+      });
+    }
+
+    // Painter's algorithm sort: back-to-front
+    panels.sort((a, b) => b.depth - a.depth);
+
+    for (const p of panels) {
+      const [p0, p1, p2, p3] = p.pts;
+      if (p.img && p.img.complete && p.img.naturalWidth > 0) {
+        drawTexturedQuad(ctx, p.img, p.u0, p.u1, p0, p1, p2, p3, p.mirror);
+      } else if (state.settings.wireframeOverlay) {
+        // Only fill solid color on side walls when wireframe/solid block mode is active;
+        // otherwise keep transparent background clean around contoured garments!
+        const [r, g, b] = p.fallbackRgb;
+        ctx.fillStyle = `rgba(${r},${g},${b}, 0.85)`;
         ctx.beginPath();
-        ctx.moveTo(pTL.sx, pTL.sy);
-        ctx.lineTo(pTR.sx, pTR.sy);
-        ctx.lineTo(pBR.sx, pBR.sy);
-        ctx.lineTo(pBL.sx, pBL.sy);
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.lineTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.lineTo(p3.sx, p3.sy);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Studio lighting & fold shading overlay
-      const midU = (u0 + u1) * 0.5 - 0.5; // -0.5..+0.5
-      const lightShade = Math.cos(midU * Math.PI) * 0.14 + Math.cos(u0 * Math.PI * 5) * (state.camera.drape / 100) * 0.08;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(pTL.sx, pTL.sy);
-      ctx.lineTo(pTR.sx, pTR.sy);
-      ctx.lineTo(pBR.sx, pBR.sy);
-      ctx.lineTo(pBL.sx, pBL.sy);
-      ctx.closePath();
-      if (lightShade >= 0) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.24, lightShade)})`;
-      } else {
-        ctx.fillStyle = `rgba(17, 19, 24, ${Math.min(0.26, Math.abs(lightShade))})`;
-      }
-      ctx.fill();
-
       if (state.settings.wireframeOverlay) {
-        ctx.strokeStyle = "rgba(24, 27, 32, 0.25)";
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.lineTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.lineTo(p3.sx, p3.sy);
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(24, 27, 32, 0.22)";
         ctx.lineWidth = 1;
         ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
     }
+
+    return { hasBackPhoto: Boolean(backImg) };
   }
 
-  // Affine approximation per narrow vertical strip for smooth 3D perspective & fold warping
+  // Skewed Affine Strip Mapping so 3D tilt (Pitch) and curve warp smoothly without flat bounding-box clipping
   function drawTexturedQuad(ctx, img, u0, u1, pTL, pTR, pBR, pBL, mirrorX) {
-    const srcX = mirrorX ? (1 - u1) * img.naturalWidth : u0 * img.naturalWidth;
-    const srcW = Math.max(1, (u1 - u0) * img.naturalWidth);
-    const srcH = img.naturalHeight;
+    const imgW = img.naturalWidth;
+    const imgH = img.naturalHeight;
+
+    // For back photo, map left-to-right naturally; when rotated 180deg around Y, pTL is on the right in screen space
+    const sx = mirrorX ? (1 - u1) * imgW : u0 * imgW;
+    const sw = Math.max(1, (u1 - u0) * imgW);
+    const sh = imgH;
+
+    // Expand quad slightly by 0.6px to prevent subpixel seam lines between adjacent strips
+    const midX = (pTL.sx + pTR.sx + pBR.sx + pBL.sx) * 0.25;
+    const midY = (pTL.sy + pTR.sy + pBR.sy + pBL.sy) * 0.25;
+    const expand = (pt) => ({
+      sx: pt.sx + (pt.sx >= midX ? 0.5 : -0.5),
+      sy: pt.sy + (pt.sy >= midY ? 0.5 : -0.5)
+    });
+    const qTL = expand(pTL);
+    const qTR = expand(pTR);
+    const qBR = expand(pBR);
+    const qBL = expand(pBL);
 
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(pTL.sx, pTL.sy);
-    ctx.lineTo(pTR.sx, pTR.sy);
-    ctx.lineTo(pBR.sx, pBR.sy);
-    ctx.lineTo(pBL.sx, pBL.sy);
+    ctx.moveTo(qTL.sx, qTL.sy);
+    ctx.lineTo(qTR.sx, qTR.sy);
+    ctx.lineTo(qBR.sx, qBR.sy);
+    ctx.lineTo(qBL.sx, qBL.sy);
     ctx.closePath();
     ctx.clip();
 
-    // Map source rectangle to bounding quad via affine transform
-    const x0 = Math.min(pTL.sx, pBL.sx);
-    const x1 = Math.max(pTR.sx, pBR.sx);
-    const y0 = Math.min(pTL.sy, pTR.sy);
-    const y1 = Math.max(pBL.sy, pBR.sy);
-    const dstW = Math.max(1, x1 - x0);
-    const dstH = Math.max(1, y1 - y0);
+    // Affine mapping from (0..sw, 0..sh) -> (qTL, qTR, qBL)
+    const dx1 = qTR.sx - qTL.sx;
+    const dy1 = qTR.sy - qTL.sy;
+    const dx2 = qBL.sx - qTL.sx;
+    const dy2 = qBL.sy - qTL.sy;
 
-    if (mirrorX) {
-      ctx.translate(x0 + dstW, y0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, srcX, 0, srcW, srcH, 0, 0, dstW, dstH);
-    } else {
-      ctx.drawImage(img, srcX, 0, srcW, srcH, x0, y0, dstW, dstH);
+    if (Math.abs(dx1 * dy2 - dy1 * dx2) > 0.01) {
+      ctx.transform(dx1 / sw, dy1 / sw, dx2 / sh, dy2 / sh, qTL.sx, qTL.sy);
+      if (mirrorX) {
+        ctx.translate(sw, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(img, sx, 0, sw, sh, 0, 0, sw, sh);
     }
     ctx.restore();
   }
 
   function render3D() {
+    ensureResponsiveCanvasSize();
     const ctx = sceneCanvas.getContext("2d");
     const w = sceneCanvas.width;
     const h = sceneCanvas.height;
     const cx = w * 0.5;
-    const cy = h * 0.5;
-    const fov = 560;
+    const cy = h * 0.48;
+    const fov = Math.max(460, Math.min(640, w * 0.85));
 
     ctx.clearRect(0, 0, w, h);
 
     if (state.mode === "single") {
       const item = state.items.find((i) => i.id === state.selectedId) || state.items[0];
       if (!item) {
-        drawEmptyViewportHint(ctx, cx, cy, "Chưa có trang phục nào. Hãy tải ảnh flat-lay ở cột bên trái.");
+        drawEmptyViewportHint(ctx, cx, cy, "Tải ảnh mặt trước & mặt sau ở cột bên trái để dựng 3D.");
         $("modelInfoChip").textContent = "Chưa có mô hình 3D";
         $("dimsInfoChip").textContent = "Kích thước: —";
         return;
       }
 
-      draw3DGarmentMesh(ctx, item, 0, 1.0, 1.0, cx, cy, fov);
-      $("modelInfoChip").textContent = `${item.name} • ${item.side === "front" ? "Mặt trước" : "Mặt sau"} • ${item.fabric}`;
+      const res3d = draw3DGarmentMesh(ctx, item, 0, 1.0, 1.0, cx, cy, fov, w, h);
+      const absYaw = Math.abs(state.camera.yaw);
+      const viewingFace = absYaw > 95 ? "Đang xem: Mặt sau" : "Đang xem: Mặt trước";
+      const backNote = res3d.hasBackPhoto ? "Đủ ảnh Trước + Sau" : "1 mặt";
+      $("modelInfoChip").textContent = `${item.name} • ${viewingFace} (${backNote})`;
       $("dimsInfoChip").textContent = `Dài ${item.lengthCm}cm • Ngang ${item.shoulderCm}cm • Dày ${item.thicknessMm}mm`;
     } else {
       const top = state.items.find((i) => i.id === state.outfit.top);
@@ -1785,26 +2131,26 @@
       }
 
       if (bottom) {
-        draw3DGarmentMesh(ctx, bottom, 78, 0.95, 0.95, cx, cy, fov);
+        draw3DGarmentMesh(ctx, bottom, h * 0.14, 0.88, 0.78, cx, cy, fov, w, h);
       }
       if (top) {
-        draw3DGarmentMesh(ctx, top, -68, 0.95, 0.85, cx, cy, fov);
+        draw3DGarmentMesh(ctx, top, -h * 0.13, 0.9, 0.7, cx, cy, fov, w, h);
       }
       if (outer) {
-        draw3DGarmentMesh(ctx, outer, -64, 1.06, 0.9, cx, cy, fov);
+        draw3DGarmentMesh(ctx, outer, -h * 0.12, 1.0, 0.74, cx, cy, fov, w, h);
       }
 
       const names = [outer?.name, top?.name, bottom?.name].filter(Boolean).join(" + ");
       $("modelInfoChip").textContent = `Outfit 3D: ${names}`;
       const totalLen = (top ? top.lengthCm * 0.65 : 0) + (bottom ? bottom.lengthCm * 0.85 : 0);
-      $("dimsInfoChip").textContent = totalLen > 0 ? `Ước lượng tổng chiều dài outfit: ~${Math.round(totalLen)} cm` : "Kích thước: Tuỳ chỉnh";
+      $("dimsInfoChip").textContent = totalLen > 0 ? `Tổng chiều dài outfit: ~${Math.round(totalLen)} cm` : "Kích thước: Tuỳ chỉnh";
     }
   }
 
   function drawEmptyViewportHint(ctx, cx, cy, text) {
     ctx.save();
     ctx.fillStyle = "#6b7280";
-    ctx.font = "14px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = `${Math.max(13, Math.round(sceneCanvas.width * 0.022))}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(text, cx, cy);
     ctx.restore();
