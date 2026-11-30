@@ -817,8 +817,12 @@
         </div>
 
         <div class="field-group">
-          <label for="bgTolerance">Ngưỡng tách nền tự động: <span id="tolVal">34</span></label>
+          <label for="bgTolerance">Ngưỡng tách nền dự phòng: <span id="tolVal">34</span></label>
           <input type="range" id="bgTolerance" min="8" max="90" value="34" />
+          <div class="muted" style="margin-top:5px;">Ngưỡng này chỉ dùng khi AI không tải được hoặc bạn tắt AI.</div>
+        </div>
+        <div id="aiCutoutStatus" class="muted" role="status" aria-live="polite" style="margin-top:8px;">
+          AI tách nền: sẵn sàng (cần internet khi chạy lần đầu).
         </div>
 
         <div class="dup-alert" id="dupAlert"></div>
@@ -951,6 +955,14 @@
 
       <div class="setting-item">
         <label class="check-row">
+          <input type="checkbox" id="optAiGarmentCutout" checked />
+          AI nhận diện sản phẩm & tách nền
+        </label>
+        <p>AI phân đoạn vật thể tiền cảnh để giữ lại trang phục và loại bỏ nền phức tạp. Mô hình được tải qua internet ở lần chạy đầu; nếu lỗi sẽ tự chuyển về thuật toán tách nền màu hiện tại.</p>
+      </div>
+
+      <div class="setting-item">
+        <label class="check-row">
           <input type="checkbox" id="optDupCheck" checked />
           Cảnh báo trùng ảnh giữa mặt trước / mặt sau / tủ đồ
         </label>
@@ -1003,13 +1015,16 @@
     },
     settings: {
       autoBgRemove: true,
+      aiGarmentCutout: true,
       dupCheck: true,
       wireframeOverlay: false,
       autoRotate: false,
       bgPreset: "bg-white"
-    }
+    },
+    processVersion: { front: 0, back: 0 }
   };
 
+  let aiRemovalModulePromise = null;
   const $ = (id) => document.getElementById(id);
 
   function loadPersisted() {
@@ -1049,6 +1064,7 @@
   // Settings Drawer
   function syncSettingsUI() {
     $("optAutoBgRemove").checked = state.settings.autoBgRemove;
+    $("optAiGarmentCutout").checked = state.settings.aiGarmentCutout !== false;
     $("optDupCheck").checked = state.settings.dupCheck;
     $("optWireframeOverlay").checked = state.settings.wireframeOverlay;
     $("optAutoRotate").checked = state.settings.autoRotate;
@@ -1078,9 +1094,10 @@
     }
   });
 
-  ["optAutoBgRemove", "optDupCheck", "optWireframeOverlay", "optAutoRotate"].forEach((id) => {
+  ["optAutoBgRemove", "optAiGarmentCutout", "optDupCheck", "optWireframeOverlay", "optAutoRotate"].forEach((id) => {
     $(id).addEventListener("change", () => {
       state.settings.autoBgRemove = $("optAutoBgRemove").checked;
+      state.settings.aiGarmentCutout = $("optAiGarmentCutout").checked;
       state.settings.dupCheck = $("optDupCheck").checked;
       state.settings.wireframeOverlay = $("optWireframeOverlay").checked;
       state.settings.autoRotate = $("optAutoRotate").checked;
@@ -1175,6 +1192,7 @@
   }
 
   function clearSideDraft(side) {
+    state.processVersion[side]++;
     state.draft[side] = {
       origDataUrl: null,
       cutoutDataUrl: null,
@@ -1255,9 +1273,117 @@
     return out;
   }
 
+  // Load the AI background-removal model only when it is needed.
+  // The model is cached by the browser after the first successful download.
+  async function removeBackgroundWithAI(dataUrl) {
+    if (!aiRemovalModulePromise) {
+      aiRemovalModulePromise = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");
+    }
+    const aiModule = await aiRemovalModulePromise;
+    if (!aiModule || typeof aiModule.removeBackground !== "function") {
+      throw new Error("Không tải được mô-đun AI tách nền.");
+    }
+
+    const resultBlob = await aiModule.removeBackground(dataUrl, {
+      model: "isnet_fp16",
+      output: { format: "image/png", quality: 1 }
+    });
+    if (!(resultBlob instanceof Blob)) {
+      throw new Error("AI không trả về ảnh PNG hợp lệ.");
+    }
+    return resultBlob;
+  }
+
+  function setAiCutoutStatus(message, isError = false) {
+    const el = $("aiCutoutStatus");
+    if (!el) return;
+    el.textContent = message;
+    el.style.color = isError ? "#b91c1c" : "#4a505c";
+  }
+
+  function applyColorFloodFillFallback(ctx, w, h, tolerance) {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const px = imgData.data;
+    const [bgR, bgG, bgB] = sampleBorderColor(px, w, h);
+
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0, tail = 0;
+
+    const tryPush = (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const pos = y * w + x;
+      if (visited[pos]) return;
+      const idx = pos * 4;
+      const d = colorDist(px[idx], px[idx + 1], px[idx + 2], bgR, bgG, bgB);
+      if (d <= tolerance * 1.45) {
+        visited[pos] = 1;
+        queue[tail++] = pos;
+      }
+    };
+
+    for (let x = 0; x < w; x++) {
+      tryPush(x, 0);
+      tryPush(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      tryPush(0, y);
+      tryPush(w - 1, y);
+    }
+
+    while (head < tail) {
+      const pos = queue[head++];
+      const x = pos % w;
+      const y = (pos - x) / w;
+      tryPush(x + 1, y);
+      tryPush(x - 1, y);
+      tryPush(x, y + 1);
+      tryPush(x, y - 1);
+    }
+
+    for (let pos = 0; pos < w * h; pos++) {
+      if (visited[pos]) px[pos * 4 + 3] = 0;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function finishProcessedImage(side, workCanvas, processVersion) {
+    if (state.processVersion[side] !== processVersion) return;
+
+    const trimmed = trimTransparentCanvas(workCanvas);
+    const previewCanvas = $(side === "front" ? "frontCutoutCanvas" : "backCutoutCanvas");
+    previewCanvas.width = trimmed.width;
+    previewCanvas.height = trimmed.height;
+    const pctx = previewCanvas.getContext("2d");
+    pctx.clearRect(0, 0, trimmed.width, trimmed.height);
+    pctx.drawImage(trimmed, 0, 0);
+
+    $(side === "front" ? "frontEmptyHint" : "backEmptyHint").style.display = "none";
+
+    const cutoutDataUrl = trimmed.toDataURL("image/png");
+    const sig = computeSignature(trimmed);
+
+    state.draft[side].cutoutDataUrl = cutoutDataUrl;
+    state.draft[side].hash = sig.hash;
+    state.draft[side].dominantRgb = sig.dominantRgb;
+    state.draft[side].aspectRatio = trimmed.width / Math.max(1, trimmed.height);
+
+    if (side === "front" && state.draft[side].aspectRatio < 0.56) {
+      $("garmentCategory").value = "bottom";
+      if (Number($("dimLength").value) === 68) {
+        $("dimLength").value = 102;
+        $("dimShoulder").value = 44;
+      }
+    }
+
+    runDuplicateCheck();
+  }
+
   function processFlatLayImage(side, dataUrl, tolerance) {
+    const processVersion = ++state.processVersion[side];
     const img = new Image();
-    img.onload = () => {
+
+    img.onload = async () => {
       const maxDim = 600;
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const w = Math.max(1, Math.round(img.width * scale));
@@ -1266,86 +1392,46 @@
       const workCanvas = document.createElement("canvas");
       workCanvas.width = w;
       workCanvas.height = h;
-      const ctx = workCanvas.getContext("2d");
+      const ctx = workCanvas.getContext("2d", { willReadFrequently: true });
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
 
       if (state.settings.autoBgRemove) {
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const px = imgData.data;
-        const [bgR, bgG, bgB] = sampleBorderColor(px, w, h);
+        let aiSucceeded = false;
 
-        const visited = new Uint8Array(w * h);
-        const queue = new Int32Array(w * h);
-        let head = 0, tail = 0;
+        if (state.settings.aiGarmentCutout !== false) {
+          setAiCutoutStatus(`AI đang nhận diện và tách nền ảnh ${side === "front" ? "mặt trước" : "mặt sau"}…`);
+          try {
+            const resultBlob = await removeBackgroundWithAI(dataUrl);
+            if (state.processVersion[side] !== processVersion) return;
 
-        const tryPush = (x, y) => {
-          if (x < 0 || y < 0 || x >= w || y >= h) return;
-          const pos = y * w + x;
-          if (visited[pos]) return;
-          const idx = pos * 4;
-          const d = colorDist(px[idx], px[idx + 1], px[idx + 2], bgR, bgG, bgB);
-          if (d <= tolerance * 1.45) {
-            visited[pos] = 1;
-            queue[tail++] = pos;
-          }
-        };
-
-        for (let x = 0; x < w; x++) {
-          tryPush(x, 0);
-          tryPush(x, h - 1);
-        }
-        for (let y = 0; y < h; y++) {
-          tryPush(0, y);
-          tryPush(w - 1, y);
-        }
-
-        while (head < tail) {
-          const pos = queue[head++];
-          const x = pos % w;
-          const y = (pos - x) / w;
-          tryPush(x + 1, y);
-          tryPush(x - 1, y);
-          tryPush(x, y + 1);
-          tryPush(x, y - 1);
-        }
-
-        for (let pos = 0; pos < w * h; pos++) {
-          if (visited[pos]) {
-            px[pos * 4 + 3] = 0;
+            const bitmap = await createImageBitmap(resultBlob);
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(bitmap, 0, 0, w, h);
+            if (bitmap.close) bitmap.close();
+            aiSucceeded = true;
+            setAiCutoutStatus("AI đã tách nền sản phẩm. Hãy kiểm tra ảnh trước khi lưu.");
+          } catch (error) {
+            console.warn("AI background removal failed; using color fallback:", error);
+            if (state.processVersion[side] !== processVersion) return;
+            setAiCutoutStatus("AI chưa chạy được — đang dùng bộ lọc màu dự phòng. Kiểm tra kết quả trước khi lưu.", true);
           }
         }
-        ctx.putImageData(imgData, 0, 0);
-      }
 
-      const trimmed = trimTransparentCanvas(workCanvas);
-      const previewCanvas = $(side === "front" ? "frontCutoutCanvas" : "backCutoutCanvas");
-      previewCanvas.width = trimmed.width;
-      previewCanvas.height = trimmed.height;
-      const pctx = previewCanvas.getContext("2d");
-      pctx.clearRect(0, 0, trimmed.width, trimmed.height);
-      pctx.drawImage(trimmed, 0, 0);
-
-      $(side === "front" ? "frontEmptyHint" : "backEmptyHint").style.display = "none";
-
-      const cutoutDataUrl = trimmed.toDataURL("image/png");
-      const sig = computeSignature(trimmed);
-
-      state.draft[side].cutoutDataUrl = cutoutDataUrl;
-      state.draft[side].hash = sig.hash;
-      state.draft[side].dominantRgb = sig.dominantRgb;
-      state.draft[side].aspectRatio = trimmed.width / Math.max(1, trimmed.height);
-
-      // Auto-suggest category & realistic proportions from cropped garment aspect ratio
-      if (side === "front" && state.draft[side].aspectRatio < 0.56) {
-        $("garmentCategory").value = "bottom";
-        if (Number($("dimLength").value) === 68) {
-          $("dimLength").value = 102;
-          $("dimShoulder").value = 44;
+        if (!aiSucceeded) {
+          applyColorFloodFillFallback(ctx, w, h, tolerance);
         }
+      } else {
+        setAiCutoutStatus("Đã tắt tự động tách nền.");
       }
 
-      runDuplicateCheck();
+      finishProcessedImage(side, workCanvas, processVersion);
+    };
+
+    img.onerror = () => {
+      if (state.processVersion[side] === processVersion) {
+        setAiCutoutStatus("Không thể đọc ảnh. Vui lòng chọn lại tệp.", true);
+      }
     };
     img.src = dataUrl;
   }
